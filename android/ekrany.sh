@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Sprawdza całą aplikację na emulatorze i robi zdjęcia ekranów. Użycie: ekrany.sh plik-x86_64.apk nagranie.f32
+# Sprawdza całą aplikację na emulatorze i robi zdjęcia ekranów. Użycie: ekrany.sh część plik-x86_64.apk nagranie.f32
+# Części (lista, mikrofony, prawdziwy) są niezależne i na GitHubie idą obok siebie.
 # Nagranie: 48 kHz, jeden kanał, liczby 32-bitowe; aplikacja słyszy je tak, jakby dochodziło z jednego miejsca.
 set -eu
+CZESC=$1; shift
 mkdir -p ekrany
 export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
@@ -35,13 +37,14 @@ a=list(map(int,m.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$1"); then a
 }
 BLEDY=0; krok() { "$@" || BLEDY=$((BLEDY+1)); }
 
-# 1. Nagranie z lasu: lista, szukanie, znaleziony ptak, ustawienia.
+case $CZESC in
+lista) # Nagranie z lasu: lista, szukanie, znaleziony ptak, ustawienia.
 adb logcat -c
 adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32
 sleep 1; zdjecie 01-pusto; sleep 22; zdjecie 02-lista
-krok dotknij 'Znajdź (go|ją)' 20
+krok dotknij 'Znajdź (?:go|ją)' 20
 for i in $(seq -w 1 16); do sleep 2; zdjecie "c$i"; done
-krok dotknij 'Widzę (go|ją)!' 25; sleep 2; zdjecie 10-znaleziony
+krok dotknij 'Widzę (?:go|ją)!' 25; sleep 2; zdjecie 10-znaleziony
 krok dotknij 'Słuchaj dalej'; sleep 6; zdjecie 11-lista
 adb shell input swipe 500 1900 500 500 300; sleep 1; zdjecie 12-okolica
 krok dotknij 'Szukaj ptaka po nazwie'; sleep 1; adb shell input text sikora; sleep 2; zdjecie 13-szukaj
@@ -50,17 +53,21 @@ krok dotknij 'Moje ptaki'; sleep 1; zdjecie 14-moje; adb shell input keyevent BA
 krok dotknij 'Ustawienia'; sleep 1; zdjecie 15-ustawienia
 adb shell input swipe 500 1900 500 500 300; sleep 1; krok dotknij 'Zdjęcia i źródła'; sleep 1; zdjecie 16-zrodla
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/lista.txt
-# 2. Sprawdzenie mikrofonów na udawanym telefonie.
-adb shell am force-stop $P; adb logcat -c
+grep -q 'Etap: JEST' ekrany/lista.txt || BLEDY=$((BLEDY+1)) ;;
+mikrofony) # Sprawdzenie mikrofonów na udawanym telefonie.
 adb shell am start -W -n $A.SprawdzenieActivity --ez udawany true; sleep 2; krok dotknij Zaczynam
 for i in $(seq 50); do sleep 2; [ "$i" = 12 ] && zdjecie 20-mikrofony; adb logcat -d -s proba:I | grep -q 'Wynik:' && break; done
 sleep 1; zdjecie 21-mikrofony; adb logcat -d -s proba:I AndroidRuntime:E | tee ekrany/mikrofony.txt
-# 3. Prawdziwy mikrofon i kamera emulatora: zgody, wyjście z aplikacji i powrót.
-adb shell am force-stop $P; adb logcat -c; adb shell am start -W -n $A.MainActivity; sleep 2; zdjecie 30-powitanie
+grep -q 'Wynik: DZIALA' ekrany/mikrofony.txt || BLEDY=$((BLEDY+1)) ;;
+prawdziwy) # Prawdziwy mikrofon i kamera emulatora: zgody, wyjście z aplikacji i powrót.
+# Emulator nie mówi, gdzie ma mikrofony, więc udajemy, że zostały sprawdzone w ustawieniach.
+D=/data/data/$P; adb shell "mkdir -p $D/shared_prefs; echo '<map><string name=\"mikrofony\">5 0.143 0.0 1.0</string></map>' > $D/shared_prefs/skad-spiewa.xml; chown -R \$(stat -c %u:%g $D) $D/shared_prefs; restorecon -R $D/shared_prefs"
+adb shell am start -W -n $A.MainActivity; sleep 2; zdjecie 30-powitanie
 krok dotknij 'Zacznij słuchać'; sleep 2; krok dotknij 'While using the app'; sleep 8; zdjecie 31-slucham
-krok dotknij 'Szukaj dowolnego głosu'; sleep 2; dotknij 'While using the app' 2 || true; sleep 4; zdjecie 32-kamera
-adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $A.MainActivity; sleep 4; zdjecie 33-powrot
-adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/prawdziwy.txt
+krok dotknij 'Szukaj dowolnego głosu'; sleep 2; dotknij 'While using the app' 2 || true; sleep 8; zdjecie 32-kamera
+adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $A.MainActivity; sleep 6; zdjecie 33-powrot
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/prawdziwy.txt ;;
+esac
 # Podgląd zdjęć prosto w dzienniku, bo nie zawsze da się pobrać plik.
 pip install -q pillow; python3 - <<'PY'
 import base64,glob,io
@@ -75,9 +82,7 @@ for s in range(0,len(o),10):
     print(f'PODGLAD{s//10}',' '.join(wybrane[s:s+10]))
     for n in range(0,len(t),4000): print(f'OBRAZ{s//10}:'+t[n:n+4000])
 PY
-echo "Brakujących przycisków: $BLEDY"
+echo "Błędy: $BLEDY"
 adb shell pidof $P
 ! grep -q FATAL ekrany/*.txt
-grep -q 'Wynik: DZIALA' ekrany/mikrofony.txt
-grep -q 'Etap: JEST' ekrany/lista.txt
 [ "$BLEDY" = 0 ]

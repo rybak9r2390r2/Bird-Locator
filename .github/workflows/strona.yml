@@ -30,6 +30,7 @@ jobs:
         with:
           path: android/zdjecia
           key: zdjecia-${{ hashFiles('android/ptaki.txt', 'android/zasoby.py') }}
+          restore-keys: zdjecia-
       - run: node aplikacja/scripts/pobierz-modele.mjs
       - run: pip install -q pillow && python3 android/zasoby.py
       - working-directory: android
@@ -49,6 +50,10 @@ jobs:
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [lista, mikrofony, prawdziwy]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -61,11 +66,11 @@ jobs:
           curl -fsSL --retry 4 -o zestaw.zip https://media.githubusercontent.com/media/birdnet-team/birdnet-live-app/f5ae29275b89f453c2b265d1c3768703bfc9f700/assets/test_fixtures/birdnet_live_testset_v1.zip
           unzip -qj zestaw.zip '*ss09*.flac' -d nagranie
           ffmpeg -loglevel error -i nagranie/*.flac -ac 1 -ar 48000 -f f32le ptak.f32
-      - run: bash android/ekrany.sh apk/emulator.apk ptak.f32
+      - run: bash android/ekrany.sh ${{ matrix.czesc }} apk/emulator.apk ptak.f32
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ekrany
+          name: ekrany-${{ matrix.czesc }}
           path: ekrany
   buduj:
     needs: android

@@ -33,6 +33,17 @@ def czysto(s):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', s or ''))).strip()
 
 
+def zapasowe(l):
+    """Gdy zdjęcie z Wikidanych nie ma wolnej licencji: pierwsze ze zdjęć wyróżnionych za jakość, z nazwą ptaka w tytule."""
+    d = api('commons.wikimedia.org', action='query', generator='search', gsrnamespace=6, gsrlimit=30, prop='imageinfo',
+            gsrsearch=f'intitle:"{l}" incategory:"Quality images" filetype:bitmap', iiprop='url|extmetadata', iiurlwidth=960)
+    for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p['index']):
+        w = p['imageinfo'][0]
+        # Jaja i okazy z muzeów to nie to, czego szuka się w lesie.
+        if re.search(r'egg|museum|MHNT|skull|nest|juv|chick|female', p['title'], re.I): continue
+        if WOLNE.match(czysto(w['extmetadata'].get('LicenseShortName', {}).get('value'))): return w
+
+
 def zdjecia(lacinskie):
     ZDJ.mkdir(exist_ok=True)
     opisy = json.loads((ZDJ / 'opisy.json').read_text()) if (ZDJ / 'opisy.json').exists() else {}
@@ -45,7 +56,7 @@ def zdjecia(lacinskie):
         d = api('www.wikidata.org', action='wbgetentities', ids='|'.join(q[l] for l in cz), props='claims')['entities']
         for l in cz:
             try: pliki[l] = d[q[l]]['claims']['P18'][0]['mainsnak']['datavalue']['value']
-            except KeyError: print('bez zdjęcia:', l)
+            except KeyError: pass
     pliki.update({l: p for l, p in WYBRANE.items() if l in brak})
     info = {}
     nazwy = sorted(set(pliki.values()))
@@ -55,11 +66,11 @@ def zdjecia(lacinskie):
         zm = {n['to']: n['from'] for n in d.get('normalized', [])}
         for p in d['pages'].values():
             if 'imageinfo' in p: info[zm.get(p['title'], p['title'])[5:]] = p['imageinfo'][0]
-    for l, p in pliki.items():
-        w = info.get(p)
-        if not w: print('brak pliku:', l, p); continue
-        m = w['extmetadata']; lic = czysto(m.get('LicenseShortName', {}).get('value'))
-        if not WOLNE.match(lic): print('inna licencja:', l, lic); continue
+    for l in brak:
+        w = info.get(pliki.get(l))
+        if not w or not WOLNE.match(czysto(w['extmetadata'].get('LicenseShortName', {}).get('value'))): w = zapasowe(l); print('zapasowe zdjęcie:', l, w and w['descriptionurl'])
+        if not w: continue
+        m = w['extmetadata']; lic = czysto(m['LicenseShortName']['value'])
         try: o = Image.open(io.BytesIO(pobierz(w['thumburl']))).convert('RGB')
         except Exception as e: print('nie pobrano:', l, e); continue
         o.thumbnail((640, 640)); o.save(ZDJ / (l.replace(' ', '_') + '.webp'), quality=62, method=6)
@@ -92,7 +103,7 @@ def main():
     zle = [p[0] for p in ptaki if p[0] not in znane]
     if zle: sys.exit(f'Nazwy spoza listy modelu: {zle}')
     lac = [p[0] for p in ptaki]
-    nowe = not (ZDJ / 'opisy.json').exists()
+    stare = json.loads((ZDJ / 'opisy.json').read_text()) if (ZDJ / 'opisy.json').exists() else {}
     o = zdjecia(lac)
     if len(o) < .8 * len(lac): sys.exit(f'Za mało zdjęć: {len(o)} z {len(lac)}')
     (CEL / 'zdjecia').mkdir(exist_ok=True)
@@ -104,7 +115,7 @@ def main():
     (CEL / 'ptaki.tsv').write_text('\n'.join(wiersze))
     for f in (TU / 'czcionki').glob('*.ttf'): shutil.copy(f, CEL / f.name)
     print('zdjęć', len(o), 'z', len(lac), 'razem kB', sum(f.stat().st_size for f in ZDJ.glob('*.webp')) // 1024)
-    if nowe: podglad(lac)
+    podglad([l for l in lac if l in o and l not in stare])
 
 
 if __name__ == '__main__': main()

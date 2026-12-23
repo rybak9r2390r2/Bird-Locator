@@ -20,20 +20,21 @@ enum class Etap { CZEKAM, OBROC_NA_BOK, OBROC_PIONOWO, PRAWIE, JEST, ECHO }
 
 /** Składa kolejne śpiewy jednego ptaka w jedno miejsce. */
 class Szukanie(private val kierunek: Kierunek) {
-    val slady = ArrayList<Slad>()
-    var pasPion: Pasek? = null; private set
-    var pasBok: Pasek? = null; private set
-    var miejsce: Wektor? = null; private set
+    /** Za każdym razem nowa lista, bo ekran czyta ją z innego wątku. */
+    @Volatile var slady: List<Slad> = emptyList(); private set
+    @Volatile var pasPion: Pasek? = null; private set
+    @Volatile var pasBok: Pasek? = null; private set
+    @Volatile var miejsce: Wektor? = null; private set
     /** Przewaga najlepszego miejsca nad następnym, tym ważniejsza, im więcej było śpiewów. */
-    var pewnosc = 0.0; private set
-    var etap = Etap.CZEKAM; private set
+    @Volatile var pewnosc = 0.0; private set
+    @Volatile var etap = Etap.CZEKAM; private set
     /** Najlepsze miejsce, także gdy jeszcze nie jest pewne. */
-    var przypuszczenie: Wektor? = null; private set
+    @Volatile var przypuszczenie: Wektor? = null; private set
 
     fun dodaj(s: Slad) {
-        slady += s
         // Każde ustawienie telefonu ma własny limit, żeby długie słuchanie na boku nie wymazało wysokości.
-        slady.filter { it.uklad == s.uklad }.let { if (it.size > 16) slady.remove(it[0]) }
+        val zbedny = slady.filter { it.uklad == s.uklad }.takeIf { it.size >= 16 }?.first()
+        slady = slady.filter { it !== zbedny } + s
         val p = slady.filter { it.pionowo }; val b = slady.filter { it.poziomo }
         pasPion = pasek(p); pasBok = pasek(b)
         val wynik = if (p.isNotEmpty() && b.isNotEmpty()) najlepsze() else null

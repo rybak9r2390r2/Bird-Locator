@@ -47,7 +47,10 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
     private var mikrofon: Mikrofon? = null
     private var praca: Thread? = null
     @Volatile private var dziala = false
-    private var model: Model? = null
+    /** Numer uruchomienia: po szybkim wyjściu i powrocie stary wątek musi się skończyć, nawet gdy wczytywał model. */
+    @Volatile private var bieg = 0
+    @Volatile private var model: Model? = null
+    private val zamek = Any()
 
     val zrodla: List<Pair<String, Int>> by lazy {
         val surowe = c.getSystemService(AudioManager::class.java)!!.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
@@ -61,16 +64,18 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
         if (dziala) return
         dziala = true; kandydat = 0; jedenMikrofon = false; bezDzwieku = 0
         if (udawanyPlik == null) otworz() else udawaj()
+        val moj = ++bieg
         praca = Thread({
             try {
-                val m = model ?: ModelOnnx(zasob("glos.onnx"), zasob("miejsce.onnx")).also { model = it }
+                val m = synchronized(zamek) { model ?: ModelOnnx(zasob("glos.onnx"), zasob("miejsce.onnx")).also { model = it } }
                 val (x, y) = okolica.miejsce
                 prawdopodobne = m.miejsce(x, y, okolica.tydzien)
+                if (bieg != moj) return@Thread
                 val s = silnik ?: Silnik(m, gatunki).also { silnik = it }
                 s.miejsceIPora = prawdopodobne
                 if (stan == Stan.WCZYTUJE) stan = Stan.SLUCHA
-                while (dziala) if (!s.krok()) Thread.sleep(40)
-            } catch (e: Throwable) { if (dziala) { stan = Stan.BLAD; opis = "rozpoznawanie: $e" } }
+                while (bieg == moj) if (!s.krok()) Thread.sleep(40)
+            } catch (e: Throwable) { if (bieg == moj) { stan = Stan.BLAD; opis = "rozpoznawanie: $e" } }
         }, "rozpoznawanie").apply { priority = Thread.NORM_PRIORITY - 1; start() }
     }
 
@@ -82,7 +87,7 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
     }
 
     fun stop() {
-        dziala = false
+        dziala = false; bieg++
         mikrofon?.zakoncz(); mikrofon?.join(700); mikrofon = null
         praca?.join(1500); praca = null
         stan = Stan.WCZYTUJE
@@ -140,7 +145,8 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
         val b = ByteBuffer.wrap(udawanyPlik!!.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer(); val x = FloatArray(b.remaining()).also { b.get(it) }
         val s = Symulacja(rozstaw = .143, przes = 0.0, reka = 0.0, nagranie = x); val l = FloatArray(OKNO); val r = FloatArray(OKNO); var t = 0.0
         wejscie = Wejscie("udawane").apply { ustaw(doubleArrayOf(0.0, .143, 0.0)); kierunek = Kierunek(.143, 0.0) }
-        while (dziala) {
+        val moj = bieg + 1 // numer nadany zaraz po starcie
+        while (dziala && bieg <= moj) {
             val sz = silnik?.cel?.szukanie
             val p = s.poza(Faza.PASKI, sz != null && sz.etap != Etap.CZEKAM, t)
             ustawienie.udawane = p; s.ramka(t, p, false, l, r); poziom = .6f

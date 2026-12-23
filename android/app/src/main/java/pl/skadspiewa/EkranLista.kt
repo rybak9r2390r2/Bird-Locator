@@ -46,6 +46,9 @@ class EkranLista(private val a: MainActivity) : Ekran {
     private val okolicaOpis = a.tekst("", 15f, kolor = SZARY)
     private val zgoda = a.guzik("Pokaż ptaki z mojej okolicy", ZOLTY, 17f) { a.zapytajOMiejsce() }
     private val spis = a.pion()
+    private val przewijak = ScrollView(a)
+    private val dolny = a.pion()
+    private val nag = a.poziom()
     private val pole = EditText(a).apply {
         hint = "Nazwa ptaka"; textSize = 17f; setTextColor(CIEMNY); setHintTextColor(SZARY); typeface = Czcionki.tekst(a, false); isSingleLine = true; visibility = View.GONE
         setPadding(a.dp(14), 0, a.dp(14), 0); background = a.tlo(Color.WHITE, 12).apply { setStroke(a.dp(2), CIEMNY) }
@@ -71,7 +74,7 @@ class EkranLista(private val a: MainActivity) : Ekran {
             setOnClickListener { g?.let { a.szukaj(it) } }
         }
         fun pokaz(s: Slyszany?, kolor: Int, tekst: String) {
-            w.visibility = if (s == null) View.INVISIBLE else View.VISIBLE
+            (if (s == null) View.GONE else View.VISIBLE).let { if (w.visibility != it) w.visibility = it }
             if (s != null && s.g !== g) { g = s.g; n.text = s.g.nazwa; a.zdjecia.pokaz(foto, s.g, true, kolor); w.setBackgroundColor(kolor) }
             if (k.text != tekst) k.text = tekst
         }
@@ -80,7 +83,7 @@ class EkranLista(private val a: MainActivity) : Ekran {
     init {
         val okraglosc = lp(a.dp(48), a.dp(44), lewo = a.dp(8))
         val ustaw = ImageButton(a).apply { setImageResource(R.drawable.suwaki); contentDescription = "Ustawienia"; background = a.klikalne(Color.WHITE, 22); setOnClickListener { a.ustawienia() } }
-        val gora = a.poziom().apply { setPadding(a.dp(20), a.dp(8), a.dp(20), a.dp(10)) }
+        val gora = a.poziom().apply { setBackgroundColor(POMARANCZ); setPadding(a.dp(20), a.dp(8), a.dp(20), a.dp(10)) }
         gora.addView(tytul, lp(0, -2, waga = 1f)); gora.addView(a.guzik("Moje ptaki", Color.WHITE, 15f, 22) { a.moje() }, lp(-2, a.dp(44))); gora.addView(ustaw, okraglosc)
         pusty.addView(pustyOpis, lp(-1, -2, a.dp(8))); pusty.addView(fala, 0, lp(-1, 0, waga = 1f).apply { setMargins(0, a.dp(16), 0, a.dp(16)) })
         val dol = a.poziom().apply { setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(16)) }
@@ -88,20 +91,26 @@ class EkranLista(private val a: MainActivity) : Ekran {
         dol.addView(napisy, lp(0, -2, waga = 1f)); dol.addView(znajdz, lp(-2, a.dp(56), lewo = a.dp(12)))
         zdjecie.setOnClickListener { glowny?.let { a.szukaj(it) } }
         pelny.addView(zdjecie, lp(-1, 0, waga = 1f)); pelny.addView(dol)
-        val srodek = FrameLayout(a).apply { addView(pusty); addView(pelny) }
+        val srodek = FrameLayout(a).apply { setBackgroundColor(POMARANCZ); addView(pusty); addView(pelny) }
         val wys = (a.resources.displayMetrics.heightPixels * .42).toInt()
         val lupa = ImageButton(a).apply { setImageResource(R.drawable.lupa); contentDescription = "Szukaj ptaka po nazwie"; background = a.klikalne(JASNY, 22); setOnClickListener {
-            if (pole.visibility == View.VISIBLE) { a.ukryjKlawiature(); pole.visibility = View.GONE; pole.setText("") }
-            else { pole.visibility = View.VISIBLE; pole.requestFocus(); a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)!!.showSoftInput(pole, 0) }
+            if (pole.visibility == View.VISIBLE) { a.ukryjKlawiature(); pole.visibility = View.GONE; pole.setText(""); spis.minimumHeight = 0 }
+            else { doGory(); pole.visibility = View.VISIBLE; pole.requestFocus(); a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)!!.showSoftInput(pole, 0) }
         } }
-        val dolny = a.pion().apply { setBackgroundColor(Color.WHITE); setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(28)) }
+        val dolny = dolny.apply { setBackgroundColor(Color.WHITE); setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(28)) }
         dolny.addView(a.guzik("Szukaj dowolnego głosu", JASNY, 17f) { a.szukaj(null) }, lp(-1, a.dp(56)))
-        val nag = a.poziom(); nag.addView(okolicaTytul, lp(0, -2, waga = 1f)); nag.addView(lupa, lp(a.dp(48), a.dp(44)))
+        nag.addView(okolicaTytul, lp(0, -2, waga = 1f)); nag.addView(lupa, lp(a.dp(48), a.dp(44)))
         dolny.addView(nag, lp(-1, -2, a.dp(18))); dolny.addView(okolicaOpis); dolny.addView(pole, lp(-1, a.dp(48), a.dp(10)))
         dolny.addView(zgoda, lp(-1, a.dp(56), a.dp(12))); dolny.addView(spis, lp(-1, -2, a.dp(6)))
         val calosc = a.pion().apply { addView(srodek, lp(-1, wys)); rzedy.forEach { addView(it) }; addView(dolny) }
-        widok = a.pion().apply { addView(gora); addView(ScrollView(a).apply { setBackgroundColor(Color.WHITE); isFillViewport = true; addView(calosc.apply { setBackgroundColor(POMARANCZ) }) }, lp(-1, 0, waga = 1f)) }
+        widok = a.pion().apply { addView(gora); addView(przewijak.apply { setBackgroundColor(Color.WHITE); addView(calosc) }, lp(-1, 0, waga = 1f)) }
         a.odswiezOkolice()
+    }
+
+    /** Przesuwa listę tak, żeby wyniki wyszukiwania było widać nad klawiaturą. */
+    private fun doGory() {
+        spis.minimumHeight = a.resources.displayMetrics.heightPixels
+        przewijak.postDelayed({ przewijak.smoothScrollTo(0, dolny.top + nag.top) }, 350)
     }
 
     private fun ileTemu(s: Slyszany, t: Long): String = (t - s.ostatnio).let { r -> kiedy(0, r / 1_000_000) }
@@ -109,7 +118,7 @@ class EkranLista(private val a: MainActivity) : Ekran {
     override fun odswiez() {
         fala.krok()
         val s = a.sluch.silnik; val t = s?.teraz ?: 0L
-        val l = if (s == null) emptyList() else synchronized(s.slyszane) { s.slyszane.toList() }
+        val l = if (s == null) emptyList() else synchronized(s.slyszane) { s.slyszane.filter { t - it.ostatnio < 1_800_000_000_000L } } // ostatnie pół godziny
         val spiewaja = l.filter { s!!.spiewaTeraz(it) }
         val teraz = l.firstOrNull { it.g === glowny }
         // Duże zdjęcie nie skacze: zmienia się dopiero, gdy ten ptak zamilknie na 7 sekund.
@@ -138,7 +147,8 @@ class EkranLista(private val a: MainActivity) : Ekran {
         rzedy.forEachIndexed { i, r -> (if (inne.size > 2 * i) View.VISIBLE else View.GONE).let { if (r.visibility != it) r.visibility = it } }
         (if (a.okolica.zgoda) View.GONE else View.VISIBLE).let { if (zgoda.visibility != it) zgoda.visibility = it }
         if (wersja != a.okolica.wersja) { wersja = a.okolica.wersja; wypelnij() }
-        else if (wersja == 0 && a.sluch.prawdopodobne != null) { wersja = -1; if (!czeka) { czeka = true; a.odswiezOkolice() } }
+        // Model wczytuje się parę sekund, więc przy pierwszym uruchomieniu lista przychodzi później.
+        else if (!czeka && a.okolica.lista.isEmpty() && a.sluch.prawdopodobne != null) { czeka = true; a.odswiezOkolice() }
     }
     private var czeka = false
 
