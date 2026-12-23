@@ -2,6 +2,7 @@
 # Zdjęcia ekranów i wynik próby z emulatora. Użycie: ekrany.sh plik.apk
 set -eu
 mkdir -p ekrany
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 1
 B=$ANDROID_HOME/cmdline-tools/latest/bin; OBRAZ='system-images;android-34;google_apis;x86_64'
@@ -9,8 +10,13 @@ B=$ANDROID_HOME/cmdline-tools/latest/bin; OBRAZ='system-images;android-34;google
 echo no | "$B/avdmanager" create avd -n t -k "$OBRAZ" -d pixel_6 --force
 PATH=$ANDROID_HOME/platform-tools:$PATH
 "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back virtualscene >ekrany/emulator.log 2>&1 &
-adb wait-for-device
-timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+EMULATOR=$!
+for i in $(seq 100); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  if ! kill -0 $EMULATOR || [ "$i" = 100 ]; then tail -30 ekrany/emulator.log; exit 1; fi
+  sleep 3
+done
+echo "Emulator gotowy"; sleep 5
 adb install "$1"
 P=pl.skadspiewa.proba
 zdjecie() { adb exec-out screencap -p > "ekrany/$1.png"; }
