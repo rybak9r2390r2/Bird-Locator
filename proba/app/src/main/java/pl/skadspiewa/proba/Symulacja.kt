@@ -1,0 +1,56 @@
+package pl.skadspiewa.proba
+
+import java.util.Random
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+
+/** Udawany telefon i udawany ptak na wprost: do testów i do sprawdzania ekranów na emulatorze. */
+class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 2e-5, private val echo: Double = .35, ziarno: Long = 1) {
+    private val los = Random(ziarno)
+    private val odbicia = List(6) {
+        Triple(norm(doubleArrayOf(los.nextGaussian(), los.nextGaussian(), los.nextGaussian())), .003 + .02 * los.nextDouble(), echo * (.4 + .6 * los.nextDouble()) * if (los.nextBoolean()) 1 else -1)
+    }
+
+    /** Śpiew: krótkie zmienne gwizdy, trochę ponad sekunda, potem przerwa. */
+    private fun ptak(t: Double): Double {
+        if (t < 0) return 0.0
+        val w = t % 2.2
+        if (w > 1.4) return 0.0
+        val nr = (w / .14).toInt(); val q = w - nr * .14
+        if (q > .11) return 0.0
+        val f0 = 2600 + 700 * ((nr * 7) % 5); val df = if (nr % 2 == 0) 14000 else -9000
+        val ob = sin(PI * q / .11)
+        val faza = 2 * PI * (f0 * q + df * q * q / 2)
+        return .1 * ob * (sin(faza) + .3 * sin(2 * faza))
+    }
+
+    fun poza(faza: Faza, bokiem: Boolean, t: Double): Poza {
+        val ruch = if (faza == Faza.POCHYLAJ) .45 * sin(t * .9) else .05 * sin(t * .7)
+        // Kamera patrzy mniej więcej na północ (0,1,0): pionowo pochyla się w górę i w dół, na boku w lewo i w prawo.
+        val c = cos(ruch); val s = sin(ruch)
+        val k = if (bokiem) doubleArrayOf(s, c, 0.0) else doubleArrayOf(0.0, c, s)
+        val x = if (bokiem) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(1.0, 0.0, 0.0)
+        val y = if (bokiem) doubleArrayOf(-c, s, 0.0) else doubleArrayOf(0.0, -s, c)
+        return Poza(FloatArray(9) { i -> val w = i / 3; when (i % 3) { 0 -> x[w]; 1 -> y[w]; else -> -k[w] }.toFloat() })
+    }
+
+    fun ramka(t0: Double, poza: Poza, kopia: Boolean, l: FloatArray, r: FloatArray) {
+        val a = poza.dlugiBok
+        val d = if (kopia) 0.0 else rozstaw / PREDKOSC / 2
+        val wprost = doubleArrayOf(0.0, 1.0, 0.0)
+        for (i in l.indices) {
+            val t = t0 + i / FS.toDouble()
+            fun mik(znak: Double, op: Double): Double {
+                var s = ptak(t - op + znak * d * iloczyn(a, wprost))
+                for ((u, o, g) in odbicia) s += g * ptak(t - op - o + znak * d * iloczyn(a, u))
+                return s
+            }
+            val x = mik(1.0, 0.0) + .0008 * los.nextGaussian()
+            l[i] = x.toFloat()
+            r[i] = if (kopia) (x * .8).toFloat() else (mik(-1.0, przes) + .0008 * los.nextGaussian()).toFloat()
+        }
+    }
+}

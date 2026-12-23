@@ -29,6 +29,7 @@ Dźwięk nie opuszcza telefonu. Link i kod QR z kierunkiem zawierają Twoje poł
 ## Foldery
 
 - `aplikacja` – aplikacja
+- `proba` – mała próbna aplikacja na Androida: czy telefon ma dwa dobre mikrofony
 - `plytka` – ustalenia dla programu na ESP32-S3
 - `obudowa` – miejsce na wymiary i model
 
