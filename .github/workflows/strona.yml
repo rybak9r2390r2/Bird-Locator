@@ -1,7 +1,8 @@
 name: Aplikacja
 on:
   push:
-    branches: [main]
+    # Gałąź robocza jest na razie główną gałęzią repozytorium i to z niej wolno publikować.
+    branches: [main, claude/keen-mccarthy-bjl4y4]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,12 +31,12 @@ jobs:
       - run: npm test
       - run: npm run modele
       - run: npm run build
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref_name == github.event.repository.default_branch
         uses: actions/upload-pages-artifact@v3
         with:
           path: aplikacja/dist
   publikuj:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref_name == github.event.repository.default_branch && github.event_name != 'pull_request'
     needs: buduj
     runs-on: ubuntu-latest
     permissions:
