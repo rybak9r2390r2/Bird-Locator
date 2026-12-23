@@ -209,7 +209,7 @@ class EkranMoje(private val a: MainActivity, nowy: Znaleziony?) : Ekran {
             val z = android.widget.ImageView(a).apply { contentDescription = g.nazwa; clipToOutline = true; outlineProvider = zaokraglenie(a.dp(22)) }
             gora.addView(z, lp(-1, a.dp(230), a.dp(16))); a.zdjecia.pokaz(z, g, false)
         }
-        gora.addView(a.naglowek(if (nowy == null) "Moje ptaki" else "${nowy.nazwa}: ${if (g?.zenski == true) "znaleziona" else "znaleziony"}!", 40f).dopasuj(24, 40), lp(-1, a.dp(if (nowy == null) 48 else 84), a.dp(20)))
+        gora.addView(a.naglowek(if (nowy == null) "Moje ptaki" else "${nowy.nazwa}: ${if (g?.zenski == true) "znaleziona" else "znaleziony"}!", 38f), lp(-1, -2, a.dp(20)))
         gora.addView(a.tekst(when { nowy == null -> "Ptaki, które udało Ci się zobaczyć."; nowy.szer != null -> "Zapisany z dzisiejszą datą i miejscem."; else -> "Zapisany z dzisiejszą datą." }.let { if (g?.zenski == true) it.replace("Zapisany", "Zapisana") else it }, 18f), lp(-1, -2, a.dp(6)))
         spis.setPadding(a.dp(20), a.dp(8), a.dp(20), a.dp(16))
         widok = a.pion().apply {

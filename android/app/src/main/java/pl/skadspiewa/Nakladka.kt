@@ -57,7 +57,8 @@ class Nakladka(
         c.restore()
     }
 
-    fun naEkranie(p: Poza, w: Wektor) = punkt(p, w)?.let { it.first in 0f..width.toFloat() && it.second in 0f..height.toFloat() } ?: false
+    /** Miejsce w pionie ekranu, od 0 u góry do 1 na dole. */
+    fun wzdluz(p: Poza, w: Wektor): Float? = punkt(p, w)?.let { it.second / height }
 
     private fun punkt(p: Poza, w: Wektor): Pair<Float, Float>? {
         val d = p.naTelefon(w)

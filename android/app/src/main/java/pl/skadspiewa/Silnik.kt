@@ -95,12 +95,17 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
     private var pelne = 0L
     private var krotkie = 0L
 
+    /** Ile trwa jedno rozpoznanie na tym telefonie, w ns. */
+    @Volatile var czasPracy = 0L; private set
+
     /** Krótki kawałek dźwięku na końcu trzysekundowego okna; reszta to cisza. */
     private fun rozpoznaj(x: FloatArray): FloatArray {
         val y = Zageszczanie.do32(x); val o = FloatArray(96000); val n = min(y.size, o.size)
         System.arraycopy(y, y.size - n, o, o.size - n, n)
         if (n < o.size) for (i in 0 until 320) o[o.size - n + i] *= i / 320f
-        return model.glos(o)
+        val t = System.nanoTime(); val w = model.glos(o)
+        czasPracy = if (czasPracy == 0L) System.nanoTime() - t else (czasPracy * 4 + System.nanoTime() - t) / 5
+        return w
     }
 
     /** Wykonuje najpilniejszą pracę; zwraca false, gdy nie ma nic do zrobienia. */
@@ -109,7 +114,7 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
         synchronized(this) {
             c = cel; k = doSprawdzenia.removeFirstOrNull(); t = teraz
             if (k == null) {
-                if (t - pelne > 1_000_000_000L && t - slychac < 2_000_000_000L && zapisane > FS) { pelne = t; cale = true; x = wytnij(FS * 3, 0) }
+                if (t - pelne > (if (c == null) 1_000_000_000L else 3_000_000_000L) && t - slychac < 2_000_000_000L && zapisane > FS) { pelne = t; cale = true; x = wytnij(FS * 3, 0) }
                 else if (c == null && slyszane.isNotEmpty() && t - krotkie > 400_000_000L && t - slychac < 600_000_000L) { krotkie = t; x = wytnij(FS, 0) }
             }
         }

@@ -29,6 +29,8 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
     private val dol = a.pion()
     override val widok = FrameLayout(a)
     private var kat = 0
+    /** Na boku karty stoją po tej stronie, po której nie ma kółka. */
+    private var zPrawej = false
     private var poprzedni: Etap? = null
 
     init {
@@ -54,9 +56,9 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         obrot.layoutParams = FrameLayout.LayoutParams(if (pionowo) w else h, if (pionowo) h else w, Gravity.CENTER)
         obrot.rotation = kat.toFloat()
         gora.layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(bok, m, bok, 0) }
-        val szer = if (pionowo) -1 else a.dp(320)
-        karta.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.TOP).apply { setMargins(bok, m + a.dp(56), bok, 0) }
-        dol.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.BOTTOM).apply { setMargins(bok, 0, bok, a.dp(20)) }
+        val szer = if (pionowo) -1 else a.dp(320); val strona = if (!pionowo && zPrawej) Gravity.END else Gravity.START
+        karta.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.TOP or strona).apply { setMargins(bok, m + a.dp(56), bok, 0) }
+        dol.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.BOTTOM or strona).apply { setMargins(bok, 0, bok, a.dp(20)) }
         if (g != null) zdjecie.visibility = if (pionowo) View.VISIBLE else View.GONE
     }
 
@@ -78,6 +80,11 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         }
         val e = sz?.etap ?: Etap.CZEKAM; val m = sz?.miejsce
         if (sz != null) rysunek = Rysunek(listOfNotNull(sz.pasPion, sz.pasBok), emptyList(), m, m != null)
+        if (m != null && poza != null && kat != 0) {
+            // Położenie kółka wzdłuż dłuższego boku ekranu: 0 to lewy brzeg czytanego tekstu, 1 to prawy.
+            val x = nakladka.wzdluz(poza, m)?.let { if (kat == 90) it else 1 - it }
+            if (x != null && (if (zPrawej) x > .62 else x < .42)) { zPrawej = !zPrawej; uloz() }
+        }
         val n = sz?.slady?.size ?: 0
         val (t, o) = when {
             c == null -> "Włączam mikrofon" to "To potrwa parę sekund."
@@ -101,7 +108,7 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
             dalej.visibility = widze.visibility
             nowe.visibility = if (e == Etap.ECHO) View.VISIBLE else View.GONE
         }
-        val spiewa = s != null && if (g == null) s.teraz - s.slychac < 400_000_000L else maxOf(sz?.slady?.lastOrNull()?.czas ?: 0L, synchronized(s.slyszane) { s.slyszane.firstOrNull { it.g === g }?.spiewal ?: 0L }).let { it > 0 && s.teraz - it < 2_000_000_000L }
+        val spiewa = s != null && if (g == null) s.teraz - s.slychac < 400_000_000L else maxOf(sz?.slady?.lastOrNull()?.czas ?: 0L, synchronized(s.slyszane) { s.slyszane.firstOrNull { it.g === g }?.spiewal ?: 0L }).let { it > 0 && s.teraz - it < 2_000_000_000L + 2 * s.czasPracy }
         val st = if (spiewa) "Śpiewa teraz" else "Cisza"
         if (stan.text != st) { stan.text = st; stan.background = a.tlo(if (spiewa) ZOLTY else Color.WHITE, 22) }
         nakladka.invalidate()
@@ -125,7 +132,7 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         val m = c.szukanie.miejsce
         a.pamiec.raport = "SKĄD ŚPIEWA ${a.packageManager.getPackageInfo(a.packageName, 0).versionName}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
             "Ptak: ${g?.nazwa ?: "dowolny"}. Etap: ${c.szukanie.etap}, pewność ${"%.2f".format(c.szukanie.pewnosc)}, zaliczone ${c.szukanie.slady.size}, odrzucone ${c.odrzucone}\n" +
-            (if (m != null) "Wysokość kółka: ${"%.0f".format(Math.toDegrees(asin(m[2])))}°\n" else "") + "Słuch: ${a.sluch.opis}\nKamera: ${kamera?.opis}\n" + d.joinToString("\n")
+            (if (m != null) "Wysokość kółka: ${"%.0f".format(Math.toDegrees(asin(m[2])))}°\n" else "") + "Słuch: ${a.sluch.opis}\nRozpoznanie: ${(a.sluch.silnik?.czasPracy ?: 0) / 1_000_000} ms\nKamera: ${kamera?.opis}\n" + d.joinToString("\n")
         android.util.Log.i("skad", a.pamiec.raport)
     }
 
