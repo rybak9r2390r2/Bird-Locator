@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Sprawdza całą aplikację na emulatorze i robi zdjęcia ekranów. Użycie: ekrany.sh plik-x86_64.apk nagranie.f32
+# Nagranie: 48 kHz, jeden kanał, liczby 32-bitowe; aplikacja słyszy je tak, jakby dochodziło z jednego miejsca.
+set -eu
+mkdir -p ekrany
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 1
+B=$ANDROID_HOME/cmdline-tools/latest/bin; OBRAZ='system-images;android-34;google_apis;x86_64'
+(yes || true) 2>/dev/null | "$B/sdkmanager" --install "$OBRAZ" emulator platform-tools >/dev/null
+echo no | "$B/avdmanager" create avd -n t -k "$OBRAZ" -d pixel_6 --force
+PATH=$ANDROID_HOME/platform-tools:$PATH
+"$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back virtualscene >ekrany/emulator.log 2>&1 &
+EMULATOR=$!
+for i in $(seq 100); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  if ! kill -0 $EMULATOR || [ "$i" = 100 ]; then tail -30 ekrany/emulator.log; exit 1; fi
+  sleep 3
+done
+echo "Emulator gotowy"; sleep 5
+adb root; sleep 2; adb wait-for-device
+adb install "$1"; adb push "$2" /data/local/tmp/ptak.f32; adb shell chmod 644 /data/local/tmp/ptak.f32
+P=pl.skadspiewa.app; A=$P/pl.skadspiewa
+zdjecie() { adb exec-out screencap -p > "ekrany/$1.png"; }
+dotknij() { # dotyka widoku o podanym napisie lub opisie (wyrażenie regularne); próbuje do [2] razy
+  for _ in $(seq "${2:-5}"); do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
+    if XY=$(adb shell cat /sdcard/u.xml | python3 -c 'import re,sys
+m=re.search("(?:text|content-desc)=\"(?:%s)\"[^>]*bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\""%sys.argv[1],sys.stdin.read())
+if not m: sys.exit(1)
+a=list(map(int,m.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$1"); then adb shell input tap $XY; echo "dotknięto: $1"; return 0; fi
+    sleep 1
+  done
+  echo "NIE MA: $1"; zdjecie "blad-$(ls ekrany | wc -l)"; return 1
+}
+BLEDY=0; krok() { "$@" || BLEDY=$((BLEDY+1)); }
+
+# 1. Nagranie z lasu: lista, szukanie, znaleziony ptak, ustawienia.
+adb logcat -c
+adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32
+sleep 1; zdjecie 01-pusto; sleep 22; zdjecie 02-lista
+krok dotknij 'Znajdź (go|ją)' 20
+for i in $(seq -w 1 16); do sleep 2; zdjecie "c$i"; done
+krok dotknij 'Widzę (go|ją)!' 25; sleep 2; zdjecie 10-znaleziony
+krok dotknij 'Słuchaj dalej'; sleep 6; zdjecie 11-lista
+adb shell input swipe 500 1900 500 500 300; sleep 1; zdjecie 12-okolica
+krok dotknij 'Szukaj ptaka po nazwie'; sleep 1; adb shell input text sikora; sleep 2; zdjecie 13-szukaj
+adb shell input keyevent BACK; sleep 1; adb shell input swipe 500 700 500 2000 300; sleep 1
+krok dotknij 'Moje ptaki'; sleep 1; zdjecie 14-moje; adb shell input keyevent BACK; sleep 1
+krok dotknij 'Ustawienia'; sleep 1; zdjecie 15-ustawienia
+adb shell input swipe 500 1900 500 500 300; sleep 1; krok dotknij 'Zdjęcia i źródła'; sleep 1; zdjecie 16-zrodla
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/lista.txt
+# 2. Sprawdzenie mikrofonów na udawanym telefonie.
+adb shell am force-stop $P; adb logcat -c
+adb shell am start -W -n $A.SprawdzenieActivity --ez udawany true; sleep 2; krok dotknij Zaczynam
+for i in $(seq 50); do sleep 2; [ "$i" = 12 ] && zdjecie 20-mikrofony; adb logcat -d -s proba:I | grep -q 'Wynik:' && break; done
+sleep 1; zdjecie 21-mikrofony; adb logcat -d -s proba:I AndroidRuntime:E | tee ekrany/mikrofony.txt
+# 3. Prawdziwy mikrofon i kamera emulatora: zgody, wyjście z aplikacji i powrót.
+adb shell am force-stop $P; adb logcat -c; adb shell am start -W -n $A.MainActivity; sleep 2; zdjecie 30-powitanie
+krok dotknij 'Zacznij słuchać'; sleep 2; krok dotknij 'While using the app'; sleep 8; zdjecie 31-slucham
+krok dotknij 'Szukaj dowolnego głosu'; sleep 2; dotknij 'While using the app' 2 || true; sleep 4; zdjecie 32-kamera
+adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $A.MainActivity; sleep 4; zdjecie 33-powrot
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/prawdziwy.txt
+# Podgląd zdjęć prosto w dzienniku, bo nie zawsze da się pobrać plik.
+pip install -q pillow; python3 - <<'PY'
+import base64,glob,io
+from PIL import Image
+p=sorted(glob.glob('ekrany/*.png')); c=[x for x in p if '/c' in x]
+wybrane=[x for x in p if '/c' not in x]+c[::2]
+o=[Image.open(x).convert('RGB') for x in wybrane]; o=[i.resize((300,i.height*300//i.width)) for i in o]
+for s in range(0,len(o),10):
+    cz=o[s:s+10]; k=5; w=-(-len(cz)//k); a=Image.new('RGB',(k*306,w*(o[0].height+6)))
+    for n,i in enumerate(cz): a.paste(i,(n%k*306,n//k*(o[0].height+6)))
+    b=io.BytesIO(); a.save(b,'JPEG',quality=72); t=base64.b64encode(b.getvalue()).decode()
+    print(f'PODGLAD{s//10}',' '.join(wybrane[s:s+10]))
+    for n in range(0,len(t),4000): print(f'OBRAZ{s//10}:'+t[n:n+4000])
+PY
+echo "Brakujących przycisków: $BLEDY"
+adb shell pidof $P
+! grep -q FATAL ekrany/*.txt
+grep -q 'Wynik: DZIALA' ekrany/mikrofony.txt
+grep -q 'Etap: JEST' ekrany/lista.txt
+[ "$BLEDY" = 0 ]

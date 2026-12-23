@@ -1,6 +1,10 @@
 # Skąd śpiewa
 
-Pokazuje, z której strony śpiewa ptak. Działa w przeglądarce telefonu (Android i iPhone), a po pierwszym uruchomieniu także bez internetu.
+Rozpoznaje ptaka po głosie i pokazuje, gdzie go szukać.
+
+**Aplikacja na telefon z Androidem** (folder `android`): trzymasz telefon jak do zdjęcia, a śpiew rysuje na obrazie z kamery pasek. Po obróceniu telefonu na bok pojawia się drugi pasek, a na ich przecięciu kółko. Działa bez internetu i GPS. Do pobrania: <https://rybak9r2390r2.github.io/Bird-Locator/apka/>. Szczegóły są w [`android/README.md`](android/README.md).
+
+Starsza wersja w przeglądarce (folder `aplikacja`) jest opisana niżej.
 
 ## Trzy sposoby użycia
 
@@ -28,8 +32,8 @@ Dźwięk nie opuszcza telefonu. Link i kod QR z kierunkiem zawierają Twoje poł
 
 ## Foldery
 
-- `aplikacja` – aplikacja
-- `proba` – mała próbna aplikacja na Androida: czy telefon ma dwa dobre mikrofony
+- `android` – aplikacja na telefon
+- `aplikacja` – starsza wersja w przeglądarce, skrypt pobierający modele i strona z plikiem do pobrania
 - `plytka` – ustalenia dla programu na ESP32-S3
 - `obudowa` – miejsce na wymiary i model
 

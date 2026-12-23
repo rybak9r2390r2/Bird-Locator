@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nazwa">Skąd śpiewa</string>
+    <color name="tlo">#CFE6B8</color>
+    <style name="Aplikacja" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#16241D</item>
+        <item name="android:windowBackground">@color/tlo</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29" xmlns:tools="http://schemas.android.com/tools">false</item>
+    </style>
+    <style name="Proba" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#16241D</item>
+        <item name="android:windowBackground">@color/tlo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29" xmlns:tools="http://schemas.android.com/tools">false</item>
+    </style>
+</resources>

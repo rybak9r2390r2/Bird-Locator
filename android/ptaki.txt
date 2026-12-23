@@ -1,0 +1,189 @@
+# Ptaki, które mają w aplikacji zdjęcie: nazwa łacińska | czego szukać (może być puste)
+Parus major | Żółty brzuch z czarnym paskiem przez środek i białe policzki.
+Cyanistes caeruleus | Mała, z niebieską czapeczką i żółtym brzuchem. Często wisi głową w dół.
+Poecile palustris | Szarobrązowa sikora z błyszczącą czarną czapeczką.
+Poecile montanus | Szarobrązowa sikora z matową czarną czapeczką i dużymi białymi policzkami.
+Periparus ater | Maleńka sikora z czarną głową i białą plamą na karku. Szukaj w świerkach i sosnach.
+Lophophanes cristatus | Mała sikora ze spiczastym czubkiem na głowie. Lubi iglaste drzewa.
+Aegithalos caudatus | Mała puchata kulka z bardzo długim ogonem. Zwykle leci całe stadko.
+Turdus merula | Samiec cały czarny z pomarańczowym dziobem, samica brązowa. Śpiewa z wysokiego miejsca.
+Turdus philomelos | Brązowy, z ciemnymi plamkami na jasnym brzuchu. Śpiewa ze szczytu drzewa.
+Turdus viscivorus | Duży szarobrązowy drozd z grubymi kropkami na brzuchu. Często na czubku drzewa.
+Turdus pilaris | Szara głowa, brązowy grzbiet, kropki na piersi. Często w głośnych grupach.
+Turdus iliacus | Mały drozd z jasną brwią i rdzawymi bokami.
+Turdus torquatus | Czarny, z białym półksiężycem na piersi. Szukaj w górach.
+Erithacus rubecula | Szukaj rudej piersi i twarzy. Często siedzi nisko lub skacze po ziemi.
+Luscinia luscinia | Szarobrązowy i skromny. Śpiewa ukryty w gęstych krzakach, często w nocy.
+Luscinia megarhynchos | Brązowy z rudawym ogonem. Śpiewa schowany głęboko w krzakach.
+Luscinia svecica | Samiec ma błyszczące niebieskie gardło. Szukaj w trzcinach i wiklinie.
+Phoenicurus ochruros | Ciemnoszary z rdzawym, drżącym ogonem. Często na dachach.
+Phoenicurus phoenicurus | Pomarańczowa pierś, czarne gardło i rdzawy, drżący ogon.
+Nannus troglodytes | Maleńki, brązowy, z zadartym ogonkiem. Bardzo głośny. Szukaj nisko, w gałęziach i korzeniach.
+Prunella modularis | Szara głowa i pierś, brązowy grzbiet w paski. Skromny, śpiewa z czubka małego drzewka.
+Fringilla coelebs | Samiec ma niebieskoszarą czapkę, różową pierś i białe paski na skrzydłach.
+Fringilla montifringilla | Pomarańczowa pierś i biały kuper. Zimą w stadach, często z ziębami.
+Carduelis carduelis | Czerwona twarz i szeroki żółty pasek na czarnych skrzydłach.
+Chloris chloris | Zielonkawy, z żółtymi brzegami skrzydeł i grubym dziobem.
+Spinus spinus | Mały, żółtozielony, w paski. Zimą wisi stadkami na olchach i brzozach.
+Linaria cannabina | Samiec ma czerwoną pierś i czoło, brązowy grzbiet. Szukaj na krzakach w otwartym terenie.
+Acanthis flammea | Mała, z czerwoną plamką na czole i czarnym podbródkiem. Zimą w stadach.
+Serinus serinus | Malutki, żółty, w paski, z krótkim dziobem. Śpiewa z drutu lub czubka drzewa.
+Pyrrhula pyrrhula | Samiec ma czerwoną pierś i czarną czapkę, samica jest beżowa. Biały kuper w locie.
+Coccothraustes coccothraustes | Duża głowa i ogromny dziób. Zwykle wysoko w koronach.
+Loxia curvirostra | Dziób z końcami na krzyż. Samiec ceglasty, samica zielonkawa. Szukaj na szyszkach świerka.
+Carpodacus erythrinus | Dorosły samiec ma czerwoną głowę i pierś. Śpiewa z krzaków na wilgotnych łąkach.
+Emberiza citrinella | Żółta głowa i brązowy grzbiet w paski. Śpiewa z krzaka lub drutu przy polu.
+Emberiza calandra | Duży, brązowy, w paski, gruby dziób. Śpiewa z drutu lub palika na polu.
+Emberiza hortulana | Szarozielona głowa, żółte gardło i jasna obwódka oka.
+Schoeniclus schoeniclus | Samiec ma czarną głowę i biały kołnierzyk. Szukaj na trzcinach.
+Passer domesticus | Samiec ma szarą czapkę i czarny śliniak. Blisko ludzi.
+Passer montanus | Brązowa czapka i czarna kropka na białym policzku.
+Sturnus vulgaris | Czarny, z połyskiem i jasnymi kropkami. Śpiewając, trzepocze skrzydłami. Świetnie naśladuje inne ptaki.
+Oriolus oriolus | Samiec jaskrawożółty z czarnymi skrzydłami. Mimo koloru chowa się wysoko w liściach.
+Sitta europaea | Niebieskoszary grzbiet i czarny pasek przez oko. Chodzi po pniu także głową w dół.
+Certhia familiaris | Mały, brązowy jak kora. Wspina się po pniu spiralą do góry.
+Certhia brachydactyla | Mały, brązowy jak kora, z długim zakrzywionym dziobem. Wspina się po pniu.
+Regulus regulus | Najmniejszy ptak w Polsce. Zielonkawy z żółtym paskiem na głowie. Szukaj na końcach gałązek świerka.
+Regulus ignicapilla | Maleńki, z białą brwią i pomarańczowym paskiem na głowie. Rusza się bez przerwy.
+Phylloscopus collybita | Mały, oliwkowobrązowy, z ciemnymi nogami. Porusza ogonkiem i skacze w koronach.
+Phylloscopus trochilus | Mały, żółtawozielony, z jasnymi nogami. Szukaj na brzozach i młodych drzewach.
+Phylloscopus sibilatrix | Żółte gardło i śnieżnobiały brzuch. Szukaj pod koronami buków i dębów.
+Sylvia atricapilla | Szara. Samiec ma czarną czapeczkę, samica rdzawobrązową. Śpiewa schowana w krzakach.
+Sylvia borin | Szarobrązowa, bez wyraźnych znaków. Śpiewa schowana w gęstych krzakach.
+Curruca communis | Szara głowa, białe gardło i rdzawe skrzydła. Śpiewa z krzaka i wylatuje w górę.
+Curruca curruca | Mała, szara, z ciemnymi policzkami i białym gardłem. Chowa się w krzakach.
+Curruca nisoria | Duża, szara, z żółtym okiem i prążkami na brzuchu.
+Hippolais icterina | Żółtawy brzuch, długi dziób. Śpiewa wysoko w liściach, bardzo różnorodnie.
+Acrocephalus arundinaceus | Duży, brązowy. Śpiewa bardzo głośno, trzymając się łodygi trzciny.
+Acrocephalus scirpaceus | Mały, brązowy, bez pasków. Porusza się po łodygach trzciny.
+Acrocephalus schoenobaenus | Brązowa, z wyraźną jasną brwią. Śpiewa z trzciny i wylatuje w górę.
+Acrocephalus palustris | Oliwkowobrązowa. Śpiewa z pokrzyw i ziół, naśladując inne ptaki.
+Locustella naevia | Głos jak świerszcz. Oliwkowobrązowy, siedzi nisko w trawie i krzakach.
+Locustella fluviatilis | Głos jak maszyna do szycia. Ciemny, siedzi w ziołach przy wodzie.
+Locustella luscinioides | Brązowa. Długo brzęczy, trzymając się łodygi trzciny.
+Muscicapa striata | Szara, siedzi prosto. Wylatuje po owada i wraca na tę samą gałąź.
+Ficedula hypoleuca | Samiec czarny z góry, biały z dołu, z białą plamą na skrzydle.
+Ficedula albicollis | Samiec czarno-biały z białą obrożą na szyi.
+Ficedula parva | Mała, samiec ma pomarańczowe gardło. Unosi ogonek z białymi plamami.
+Saxicola rubetra | Jasna brew i pomarańczowa pierś. Siedzi na wierzchołkach ziół na łące.
+Saxicola rubicola | Samiec ma czarną głowę, białą plamę na szyi i pomarańczową pierś.
+Oenanthe oenanthe | Biały kuper i czarna litera T na ogonie. Siedzi na kamieniach i ziemi.
+Alauda arvensis | Śpiewa w locie, wysoko nad polem. Szukaj małego punktu na niebie.
+Lullula arborea | Krótki ogon i jasne brwi. Śpiewa w locie nad skrajem sosnowego lasu.
+Galerida cristata | Szarobrązowa, ze spiczastym czubkiem. Chodzi po ziemi.
+Anthus trivialis | Brązowy, w paski. Śpiewając, wzlatuje z drzewa i opada jak spadochron.
+Anthus pratensis | Mały, brązowy, w paski. Szukaj na łące. Śpiewa w locie.
+Motacilla alba | Biało-czarno-szara, z długim, ciągle kiwającym się ogonem. Biega po ziemi.
+Motacilla flava | Żółty brzuch i szara głowa. Biega po łąkach, kiwa ogonem.
+Motacilla cinerea | Żółta pod ogonem, szary grzbiet, bardzo długi ogon. Szukaj przy strumieniu.
+Cinclus cinclus | Ciemny, z białym śliniakiem. Siedzi na kamieniach w strumieniu i nurkuje.
+Lanius collurio | Samiec ma szarą głowę, czarną maskę i rudy grzbiet. Siedzi na czubku krzaka.
+Lanius excubitor | Szary, z czarną maską i długim ogonem. Siedzi na samym czubku drzewa.
+Remiz pendulinus | Czarna maska na jasnej głowie i rudy grzbiet. Szukaj na wierzbach i trzcinach przy wodzie.
+Panurus biarmicus | Samiec ma szarą głowę i czarne „wąsy”. Szukaj w trzcinach.
+Bombycilla garrulus | Beżowa, z czubem i żółtym końcem ogona. Zimą w stadach na jarzębinie.
+Garrulus glandarius | Różowobrązowa, z niebieską plamką na skrzydle i białym kuprem. Głośno skrzeczy.
+Pica pica | Czarno-biała, z długim ogonem o zielonym połysku.
+Nucifraga caryocatactes | Brązowa w białe kropki. Szukaj na czubkach świerków w górach.
+Coloeus monedula | Mała, czarna, z szarym karkiem i jasnym okiem.
+Corvus frugilegus | Czarny, z jasną, gołą skórą wokół dzioba. W stadach na polach.
+Corvus cornix | Szara, z czarną głową, skrzydłami i ogonem.
+Corvus corone | Cała czarna, z grubym dziobem opierzonym u nasady.
+Corvus corax | Wielki, czarny. W locie ogon ma kształt klina. Szukaj wysoko na niebie.
+Dendrocopos major | Czarno-biały z czerwoną plamą pod ogonem. Samiec ma też czerwony kark.
+Dendrocoptes medius | Czarno-biały, z całą czerwoną czapką i różowym brzuchem. Lubi stare dęby.
+Dryobates minor | Wielkości wróbla, czarno-biały w paski. Szukaj na cienkich gałęziach.
+Dendrocopos syriacus | Jak dzięcioł duży, ale z bielszym bokiem szyi. Szukaj w sadach i parkach.
+Dendrocopos leucotos | Duży, czarno-biały, z białym dolnym grzbietem. Lubi martwe drzewa.
+Picoides tridactylus | Ciemny, z białym pasem na grzbiecie. Samiec ma żółtą czapeczkę. Szukaj w starych świerkach.
+Dryocopus martius | Wielki, cały czarny, z czerwoną czapką. Szukaj na pniach.
+Picus viridis | Zielony, z czerwoną czapką i żółtym kuprem. Często je mrówki na ziemi.
+Picus canus | Zielony, z szarą głową. Samiec ma czerwone czoło.
+Jynx torquilla | Szarobrązowy jak kora. Potrafi dziwnie wykręcać szyję.
+Cuculus canorus | Szara, z długim ogonem i prążkowanym brzuchem. W locie podobna do krogulca.
+Columba palumbus | Duży szary gołąb z białą plamą na szyi. W locie białe paski na skrzydłach.
+Columba oenas | Szary gołąb z zieloną plamą na szyi, bez białych znaków.
+Columba livia | Miejski gołąb, w różnych kolorach.
+Streptopelia decaocto | Jasnobeżowa, z czarnym półkołem na karku. Często na antenach i drutach.
+Streptopelia turtur | Mała, z rudymi łuskami na skrzydłach. Mruczy z gęstego drzewa.
+Upupa epops | Pomarańczowy, z dużym czubem i czarno-białymi skrzydłami. Chodzi po ziemi.
+Alcedo atthis | Jaskrawoniebieski z pomarańczowym brzuchem. Siedzi nisko nad wodą.
+Merops apiaster | Bardzo kolorowa: żółte gardło, niebieski brzuch, rudy grzbiet. Lata wysoko.
+Apus apus | Ciemny, ze skrzydłami jak sierp. Prawie zawsze w powietrzu.
+Hirundo rustica | Granatowy grzbiet, rude gardło i długie końce ogona.
+Delichon urbicum | Granatowa z wierzchu, z białym kuprem. Szukaj przy budynkach.
+Riparia riparia | Mała, brązowa, z paskiem na piersi. Szukaj przy skarpach nad wodą.
+Strix aluco | Pękata, bez „uszu”, z czarnymi oczami. W dzień siedzi przy pniu.
+Strix uralensis | Duża, jasnoszara, z długim ogonem i małymi ciemnymi oczami.
+Asio otus | Smukła, z długimi „uszami” i pomarańczowymi oczami. Zimą śpi w grupach na drzewach.
+Athene noctua | Mała, pękata, z żółtymi oczami. Siedzi na budynkach i wierzbach.
+Glaucidium passerinum | Wielkości szpaka. Siedzi na czubku świerka, także w dzień.
+Aegolius funereus | Mała sowa z dużą głową i zdziwioną miną. Szukaj w iglastym lesie.
+Bubo bubo | Ogromny, z „uszami” i pomarańczowymi oczami.
+Caprimulgus europaeus | Szarobrązowy jak kora. Leży wzdłuż gałęzi lub na ziemi. Aktywny w nocy.
+Buteo buteo | Duży, szeroki, brązowy. Krąży nad polem lub siedzi na słupie.
+Accipiter nisus | Mały, z długim ogonem i prążkowanym brzuchem. Lata szybko między drzewami.
+Astur gentilis | Duży, szary z wierzchu, z prążkami na brzuchu i białą brwią.
+Falco tinnunculus | Rudy grzbiet. Zawisa w powietrzu nad łąką.
+Falco subbuteo | Skrzydła jak u jerzyka, rude „spodnie” i ciemne „wąsy”.
+Falco peregrinus | Mocny, szary grzbiet i czarne „wąsy”. Szukaj na wysokich budynkach.
+Haliaeetus albicilla | Ogromny, brązowy, z żółtym dziobem. Dorosły ma biały ogon.
+Milvus milvus | Rudy, z głęboko wciętym ogonem.
+Milvus migrans | Ciemnobrązowa, z lekko wciętym ogonem. Często nad wodą.
+Circus aeruginosus | Lata nisko nad trzcinami, ze skrzydłami w kształcie litery V.
+Clanga pomarina | Brązowy, z szerokimi skrzydłami. Krąży nad łąkami przy lesie.
+Pandion haliaetus | Ciemny z góry, biały od spodu. Nurkuje po ryby.
+Ciconia ciconia | Biały, z czarnymi końcami skrzydeł i czerwonym dziobem.
+Ciconia nigra | Czarny, z białym brzuchem i czerwonym dziobem. Płochliwy, mieszka w lesie.
+Grus grus | Wysoki, szary, z czarno-białą szyją. Szukaj na łąkach i polach.
+Ardea cinerea | Wysoka, szara, stoi nieruchomo przy wodzie.
+Ardea alba | Wysoka, cała biała, z długą szyją.
+Botaurus stellaris | Brązowy jak trzcina. Głos jak dmuchanie w butelkę. Bardzo trudno go zobaczyć.
+Botaurus minutus | Maleńka czapla. Trzyma się łodyg trzciny.
+Rallus aquaticus | Długi czerwony dziób i szara pierś. Chowa się w trzcinach i kwiczy jak prosię.
+Gallinula chloropus | Czarna, z czerwoną tarczką na czole i żółtym końcem dzioba.
+Fulica atra | Czarna, z białym dziobem i białą plamą na czole.
+Crex crex | Brązowy. Siedzi ukryty w wysokiej trawie, prawie nigdy go nie widać.
+Porzana porzana | Brązowa w białe kropki. Chodzi ukryta w mokrej trawie.
+Coturnix coturnix | Mała jak pięść, brązowa. Siedzi ukryta w zbożu.
+Perdix perdix | Okrągła, szara, z rudą głową. Biega po polu.
+Phasianus colchicus | Samiec ma czerwoną twarz, zieloną głowę i długi ogon.
+Tetrastes bonasia | Pękaty, szarobrązowy. Głos to cieniutki gwizd. Siedzi nisko w gęstym lesie.
+Lyrurus tetrix | Samiec czarny, z ogonem w kształcie liry i czerwoną brwią.
+Vanellus vanellus | Czarno-biała, z długim czubem i zielonym połyskiem.
+Gallinago gallinago | Brązowy, z bardzo długim dziobem. Lata nad łąką i „beczy” ogonem.
+Scolopax rusticola | Brązowa jak liście, z długim dziobem. Lata nad lasem o zmierzchu.
+Numenius arquata | Duży, brązowy, z bardzo długim zagiętym dziobem.
+Limosa limosa | Długie nogi i prosty dziób, wiosną ruda szyja. Szukaj na mokrych łąkach.
+Tringa totanus | Czerwone nogi i biały tył skrzydeł w locie. Szukaj na mokrych łąkach.
+Tringa ochropus | Ciemny, z bardzo białym kuprem. Szukaj przy leśnej wodzie.
+Tringa nebularia | Szary, z długimi zielonkawymi nogami. Głos to trzy głośne gwizdy.
+Tringa glareola | Brązowy w jasne kropki, z żółtawymi nogami. Szukaj na błotach.
+Actitis hypoleucos | Mały, brązowy, biały brzuch. Ciągle kiwa tyłem przy brzegu wody.
+Thinornis dubius | Mała, z żółtą obwódką oka i czarną obrożą. Biega po żwirze.
+Chroicocephalus ridibundus | Mała mewa. Latem ma ciemnobrązową głowę, zimą tylko kropkę za okiem.
+Larus argentatus |
+Larus cachinnans |
+Larus canus |
+Sterna hirundo | Biała, z czarną czapką i czerwonym dziobem. Nurkuje do wody.
+Chlidonias niger | Ciemnoszara, lekko lata nad wodą.
+Phalacrocorax carbo | Duży, czarny. Suszy rozłożone skrzydła.
+Podiceps cristatus | Biała szyja i podwójny czub. Ciągle nurkuje.
+Podiceps grisegena | Rudy przód szyi i białe policzki.
+Tachybaptus ruficollis | Mały i okrągły. Chichocze i nurkuje.
+Cygnus olor |
+Cygnus cygnus | Dziób żółto-czarny. Trąbi głośno.
+Anser anser | Duża, szara, z pomarańczowym dziobem.
+Anser albifrons | Szara, z białym czołem i paskami na brzuchu.
+Anser serrirostris |
+Anas platyrhynchos | Samiec ma zieloną głowę, samica jest brązowa.
+Anas crecca | Bardzo mała kaczka. Samiec ma rudozieloną głowę.
+Mareca penelope | Samiec ma rudą głowę z kremowym czołem. Gwiżdże.
+Mareca strepera |
+Spatula querquedula | Mała kaczka. Samiec ma szeroką białą brew.
+Spatula clypeata |
+Aythya fuligula | Samiec czarno-biały z czubkiem na głowie i żółtym okiem.
+Aythya ferina |
+Bucephala clangula | Samiec czarno-biały z białą kropką przy dziobie. Skrzydła w locie świszczą.
+Mergus merganser |
+Tadorna tadorna |
