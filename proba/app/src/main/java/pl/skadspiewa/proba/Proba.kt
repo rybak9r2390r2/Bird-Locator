@@ -3,7 +3,9 @@ package pl.skadspiewa.proba
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.cos
 import kotlin.math.log10
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 enum class Faza { SZUKAM, CELUJ, POCHYLAJ, PASKI, WYNIK }
@@ -27,31 +29,48 @@ class Poza(val r: FloatArray) {
     fun naTelefon(w: Wektor): Wektor = DoubleArray(3) { r[it] * w[0] + r[3 + it] * w[1] + r[6 + it] * w[2] }
 }
 
-class Pasek(val os: Wektor, val rzut: Double, val czas: Long)
-class Trafienie(val prawda: Double, val wynik: Double) {
-    val blad get() = Math.toDegrees(asin(wynik.coerceIn(-1.0, 1.0)) - asin(prawda.coerceIn(-1.0, 1.0)))
-    val dobre get() = abs(blad) <= 8
+fun plus(a: Wektor, x: Double, b: Wektor, y: Double): Wektor = DoubleArray(3) { a[it] * x + b[it] * y }
+
+class Pasek(val os: Wektor, val rzut: Double)
+/** Jeden śpiew: gdzie głośnik był naprawdę i co wyszło z dźwięku. */
+class Trafienie(val prawda: Double, val wynik: Double, val zg: Zgodnosc, val os: Wektor, val kamera: Wektor) {
+    val blad get() = stopnie(wynik) - stopnie(prawda)
+    val dobre get() = abs(blad) <= DOBRZE
 }
+
+const val DOBRZE = 8.0
+fun stopnie(rzut: Double) = Math.toDegrees(asin(rzut.coerceIn(-1.0, 1.0)))
 
 class Wejscie(val nazwa: String) {
     var kanaly = Kanaly.NIEZNANE
     var opis = ""
     var strojenie: Strojenie? = null
+    /** Od prawego do lewego mikrofonu w układzie telefonu, w metrach; null, gdy telefon tego nie podaje. */
+    var mikrofony: Wektor? = null
+    var kierunek: Kierunek? = null
+    /** -1, gdy pomiar pokazał kolejność mikrofonów odwrotną niż podana. */
+    var znak = 1.0
+    val znanyRozstaw get() = mikrofony?.let { sqrt(iloczyn(it, it)) }
+    fun os(poza: Poza): Wektor = mikrofony.let { m -> if (m == null) plus(poza.dlugiBok, znak, poza.dlugiBok, 0.0) else poza.naSwiat(plus(norm(m), znak, m, 0.0)) }
 }
 
 /** Przebieg próby bez niczego z Androida, dzięki czemu da się go sprawdzić testem. */
 class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit) {
     var faza = Faza.SZUKAM; private set
     var wejscie = 0; private set
-    var laptop: Wektor? = null; private set
+    var glosnik: Wektor? = null; private set
+    private var glosnikPion: Wektor? = null
     var postep = 0.0; private set
     var cichoOd = 0L; private set
-    /** Ostatnio słychać było dźwięk (czas w ns). */
-    var slychac = 0L; private set
+    /** Paski z ostatnich śpiewów oraz, osobno, paski wspólne z wszystkich śpiewów danego ustawienia. */
     val paski = ArrayList<Pasek>()
+    var wspolnyPion: Pasek? = null; private set
+    var wspolnyBok: Pasek? = null; private set
     val pion = ArrayList<Trafienie>()
     val bok = ArrayList<Trafienie>()
     var bokiem = false; private set
+    /** Strojenie już się udało, teraz sprawdzamy paski. */
+    var nastrojony = false; private set
 
     private var analiza = Analiza()
     private var pierwsza = true
@@ -65,12 +84,26 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
     @Synchronized fun ramka(l: FloatArray, r: FloatArray, poza: Poza?, czas: Long) {
         if (pierwsza) { pierwsza = false; cichoOd = czas }
         val x = analiza.ramka(l, r)
-        if (x.aktywna) { slychac = czas; cichoOd = czas }
+        if (x.aktywna) cichoOd = czas
         when (faza) {
             Faza.SZUKAM -> szukam(x)
             Faza.POCHYLAJ, Faza.PASKI -> if (poza != null) kawalki(x, poza, czas)
             else -> {}
         }
+    }
+
+    /** Położenie mikrofonów podane przez telefon; może się zmienić po obróceniu telefonu. */
+    @Synchronized fun mikrofony(i: Int, wektor: Wektor?) {
+        val w = wejscia[i]; val stary = w.mikrofony
+        if (wektor != null && sqrt(iloczyn(wektor, wektor)) !in .04.. .3) return
+        if (wektor == null || (stary != null && plus(stary, 1.0, wektor, -1.0).all { abs(it) < .002 })) return
+        // Pomiary liczone po staremu nie pasują do nowych danych.
+        if (stary == null && w.kierunek != null) return
+        // Telefon zamienił kanały miejscami: stałe przesunięcie też zmienia wtedy znak.
+        val k = w.kierunek
+        if (k != null && stary != null && iloczyn(stary, wektor) < 0) w.kierunek = Kierunek(k.rozstaw, -k.przes)
+        w.mikrofony = wektor
+        pomiary.clear(); spiew.clear(); spiewPoza = null; kawalek.clear()
     }
 
     private fun szukam(x: Ramka) {
@@ -91,7 +124,7 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
 
     /** Telefon nie pozwolił otworzyć tego wejścia. */
     @Synchronized fun wejscieNieDziala(i: Int, powod: String) {
-        if (i != wejscie) return
+        if (i != wejscie || faza == Faza.WYNIK) return
         wejscia[i].kanaly = Kanaly.BLAD; wejscia[i].opis = "BLAD $powod"
         if (faza == Faza.SZUKAM) nastepneSzukanie() else inneWejscie()
     }
@@ -107,32 +140,32 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
 
     private fun przelacz(i: Int) {
         analiza = Analiza(); kawalek.clear(); spiew.clear(); spiewPoza = null
-        if (i != wejscie || faza != Faza.SZUKAM) { wejscie = i; zmienWejscie(i) }
+        wejscie = i; zmienWejscie(i)
     }
 
-    /** Użytkownik dotknął laptopa na obrazie z kamery. */
-    @Synchronized fun wskazLaptopa(kierunek: Wektor) {
+    /** Użytkownik dotknął na obrazie tego, z czego gra ptak. */
+    @Synchronized fun wskaz(kierunek: Wektor, naBoku: Boolean) {
         if (faza == Faza.SZUKAM || faza == Faza.WYNIK) return
-        laptop = norm(kierunek)
-        kawalek.clear(); spiew.clear(); spiewPoza = null
-        when (faza) {
-            Faza.CELUJ -> { faza = Faza.POCHYLAJ; pomiary.clear(); postep = 0.0 }
-            Faza.POCHYLAJ -> { pomiary.clear(); postep = 0.0 }
-            else -> { (if (bokiem) bok else pion).clear(); paski.clear() }
-        }
+        // Paski na boku sprawdzamy dopiero wtedy, gdy telefon rzeczywiście leży na boku.
+        if (nastrojony && naBoku != bokiem) return
+        glosnik = norm(kierunek); postep = 0.0
+        kawalek.clear(); spiew.clear(); spiewPoza = null; paski.clear(); pomiary.clear()
+        if (nastrojony) {
+            faza = Faza.PASKI
+            if (bokiem) { bok.clear(); wspolnyBok = null } else { pion.clear(); wspolnyPion = null; glosnikPion = glosnik }
+        } else faza = Faza.POCHYLAJ
     }
 
     private fun kawalki(x: Ramka, poza: Poza, czas: Long) {
-        if (!x.aktywna) { kawalek.clear(); if (czas - spiewCzas > 300_000_000L) koniecSpiewu(czas); return }
+        if (!x.aktywna) { kawalek.clear(); if (czas - spiewCzas > 300_000_000L) koniecSpiewu(); return }
         kawalek += x to poza
         if (kawalek.size < 4) return
-        val u = laptop ?: return
-        val r = kawalek.map { iloczyn(it.second.dlugiBok, u) }
+        val u = glosnik ?: return
+        val r = kawalek.map { iloczyn(wejscia[wejscie].os(it.second), u) }
         val srodek = kawalek[1].second
-        val ruch = r.max() - r.min()
         val z = Zgodnosc.z(kawalek.map { it.first })
         kawalek.clear()
-        if (ruch > .12) return
+        if (r.max() - r.min() > .12) return
         val p = Pomiar(r.average(), z)
         if (faza == Faza.POCHYLAJ) pochylanie(p) else spiew(p, srodek, czas)
     }
@@ -144,11 +177,16 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
         val zakres = s[(s.size * .9).toInt()] - s[(s.size * .1).toInt()]
         postep = minOf(pomiary.size / 28.0, zakres / .42).coerceAtMost(1.0)
         if (postep < 1) return
-        val w = Strojenie.z(pomiary)
+        val w = wejscia[wejscie]
+        val t = Strojenie.z(pomiary)
+        val dobre = t.dobre(w.znanyRozstaw)
         // Słaby wynik może wynikać z echa, więc przed zmianą wejścia zbieramy trzy razy więcej.
-        if (!w.dobre && pomiary.size < 84) { postep = .5 + .5 * pomiary.size / 84; return }
-        wejscia[wejscie].strojenie = w
-        if (w.dobre) { faza = Faza.PASKI; postep = 0.0 } else inneWejscie()
+        if (!dobre && pomiary.size < 84) { postep = .5 + .5 * pomiary.size / 84; return }
+        w.strojenie = t
+        if (!dobre) return inneWejscie()
+        w.znak = if (t.rozstaw < 0) -1.0 else 1.0
+        w.kierunek = Kierunek(w.znanyRozstaw ?: abs(t.rozstaw), t.przes)
+        nastrojony = true; faza = Faza.CELUJ; postep = 0.0; pomiary.clear()
     }
 
     private fun inneWejscie() {
@@ -156,54 +194,92 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
         pomiary.clear(); postep = 0.0
         if (i == null) { faza = Faza.WYNIK; return }
         // Nowe wejście to inne mikrofony: strojenie od początku, stare trafienia się nie liczą.
-        if (faza == Faza.PASKI) { faza = Faza.POCHYLAJ; bokiem = false; pion.clear(); bok.clear(); paski.clear() }
+        if (nastrojony) {
+            nastrojony = false; bokiem = false; faza = Faza.CELUJ
+            pion.clear(); bok.clear(); paski.clear(); wspolnyPion = null; wspolnyBok = null
+        }
         przelacz(i)
     }
 
     private fun spiew(p: Pomiar, poza: Poza, czas: Long) {
         // Pasek liczymy z kawałka śpiewu, przy którym telefon był w miarę nieruchomy.
-        if (spiew.isNotEmpty() && abs(spiew[0].rzut - p.rzut) > .05) koniecSpiewu(czas)
+        if (spiew.isNotEmpty() && abs(spiew[0].rzut - p.rzut) > .05) koniecSpiewu()
+        if (faza != Faza.PASKI) return
         if (spiew.isEmpty()) spiewPoza = poza
         spiew += p; spiewCzas = czas
-        if (spiew.size >= 5) koniecSpiewu(czas)
+        if (spiew.size >= 5) koniecSpiewu()
     }
 
-    private fun koniecSpiewu(czas: Long) {
-        val s = wejscia[wejscie].strojenie; val poza = spiewPoza
-        if (spiew.size >= 2 && s != null && poza != null && (if (bokiem) poza.naBoku else poza.pionowo)) {
-            val r = s.rzut(Zgodnosc.srednia(spiew.map { it.zg }))
-            paski += Pasek(poza.dlugiBok, r, czas)
-            if (paski.size > 4) paski.removeAt(0)
+    private fun koniecSpiewu() {
+        val w = wejscia[wejscie]; val k = w.kierunek; val poza = spiewPoza
+        if (spiew.size >= 2 && k != null && poza != null && (if (bokiem) poza.naBoku else poza.pionowo)) {
+            val z = Zgodnosc.srednia(spiew.map { it.zg })
+            val t = Trafienie(spiew.map { it.rzut }.average(), k.rzut(z), z, w.os(poza), poza.kamera)
+            paski += Pasek(t.os, t.wynik)
+            if (paski.size > 3) paski.removeAt(0)
             val lista = if (bokiem) bok else pion
-            lista += Trafienie(spiew.map { it.rzut }.average(), r)
+            lista += t
+            if (lista.size >= 3) wspolny(lista, k).let { if (bokiem) wspolnyBok = it else wspolnyPion = it }
             postep = lista.size / ILE.toDouble()
-            if (lista.size >= ILE) { if (bokiem) faza = Faza.WYNIK else { bokiem = true; postep = 0.0 } }
+            if (lista.size >= ILE) {
+                postep = 0.0; paski.clear()
+                if (bokiem) faza = Faza.WYNIK else { bokiem = true; faza = Faza.CELUJ }
+            }
         }
         spiew.clear(); spiewPoza = null
+    }
+
+    /** Jeden kierunek najlepiej zgodny ze wszystkimi śpiewami naraz; pojedyncze pomyłki się w nim gubią. */
+    private fun wspolny(l: List<Trafienie>, k: Kierunek): Pasek {
+        val a = l.last().os; val kam = l.last().kamera
+        val e = norm(plus(kam, 1.0, a, -iloczyn(kam, a)))
+        var naj = -1e9; var r = 0.0
+        for (j in -120..120) {
+            val kat = Math.toRadians(j * .5)
+            val u = plus(e, cos(kat), a, sin(kat))
+            val q = l.sumOf { k.ocena(it.zg, iloczyn(it.os, u)) }
+            if (q > naj) { naj = q; r = sin(kat) }
+        }
+        return Pasek(a, r)
+    }
+
+    /** O ile stopni wspólny pasek minął głośnik. */
+    fun bladWspolny(naBoku: Boolean): Double? {
+        val p = (if (naBoku) wspolnyBok else wspolnyPion) ?: return null
+        return stopnie(p.rzut) - stopnie(iloczyn(p.os, (if (naBoku) glosnik else glosnikPion) ?: return null))
     }
 
     enum class Werdykt { DZIALA, CZESCIOWO, SLABO, JEDEN, NIEZGODNE }
 
     val werdykt: Werdykt get() {
-        fun ok(l: List<Trafienie>) = l.size >= ILE && l.count { it.dobre } >= .6 * l.size
+        fun ok(b: Boolean) = (if (b) bok else pion).let { l -> l.size >= ILE && l.count { it.dobre } * 2 >= l.size } && abs(bladWspolny(b) ?: 99.0) <= DOBRZE
         return when {
             wejscia.none { it.kanaly == Kanaly.DWA } -> Werdykt.JEDEN
-            pion.isEmpty() -> Werdykt.NIEZGODNE
-            ok(pion) && ok(bok) -> Werdykt.DZIALA
-            ok(pion) || ok(bok) -> Werdykt.CZESCIOWO
+            !nastrojony -> Werdykt.NIEZGODNE
+            ok(false) && ok(true) -> Werdykt.DZIALA
+            ok(false) || ok(true) -> Werdykt.CZESCIOWO
             else -> Werdykt.SLABO
         }
     }
 
     @Synchronized fun raport(): String = buildString {
+        fun f(wzor: String, vararg x: Any?) = String.format(Locale.US, wzor, *x)
         appendLine("Wynik: $werdykt")
         wejscia.forEachIndexed { i, w ->
             append("${i + 1}. ${w.nazwa}: ${w.opis}")
-            w.strojenie?.let { append(String.format(Locale.US, " | rozstaw %.1f cm, przes %.0f us, ocena %.2f / %.2f", it.rozstaw * 100, it.przes * 1e6, it.ocena, it.bezKierunku)) }
+            w.mikrofony?.let { append(f(" | podane %.1f cm (%.1f %.1f %.1f)", w.znanyRozstaw!! * 100, it[0] * 100, it[1] * 100, it[2] * 100)) }
+            w.strojenie?.let { append(f(" | zmierzone %.1f cm, przes %.0f us, ocena %.2f / %.2f", it.rozstaw * 100, it.przes * 1e6, it.ocena, it.bezKierunku)) }
             appendLine()
         }
-        fun lista(n: String, l: List<Trafienie>) = appendLine("$n ${l.count { it.dobre }}/${l.size}: " + l.joinToString(" ") { String.format(Locale.US, "%.0f>%+.0f", Math.toDegrees(asin(it.prawda.coerceIn(-1.0, 1.0))), it.blad) })
-        lista("Pionowo", pion); lista("Na boku", bok)
+        for (b in listOf(false, true)) {
+            val l = if (b) bok else pion
+            append(if (b) "Na boku " else "Pionowo ").append("${l.count { it.dobre }}/${l.size}")
+            bladWspolny(b)?.let { append(f(", razem %+.1f", it)) }
+            append(": ").append(l.joinToString(" ") { f("%.0f>%+.0f", stopnie(it.prawda), it.blad) })
+            // Osobne strojenie w każdym ustawieniu pokaże, czy telefon po obróceniu nie zamienia kanałów.
+            if (l.size >= 3) Strojenie.z(l.map { Pomiar(it.prawda, it.zg) }).let { append(f(" | osobno %.1f cm, %.0f us, %.2f", it.rozstaw * 100, it.przes * 1e6, it.ocena)) }
+            appendLine()
+        }
     }
 
     companion object { const val ILE = 8 }

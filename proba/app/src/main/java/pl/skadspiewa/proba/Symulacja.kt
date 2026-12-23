@@ -7,8 +7,11 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/** Udawany telefon i udawany ptak na wprost: do testów i do sprawdzania ekranów na emulatorze. */
-class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 2e-5, private val echo: Double = .35, ziarno: Long = 1) {
+/**
+ * Udawany telefon i udawany ptak metr przed nim. Obracając telefon, ręka przesuwa go po łuku o promieniu [reka].
+ * Do testów i do sprawdzania ekranów na emulatorze.
+ */
+class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 2e-5, private val echo: Double = .35, ziarno: Long = 1, private val reka: Double = .3) {
     private val los = Random(ziarno)
     private val odbicia = List(6) {
         Triple(norm(doubleArrayOf(los.nextGaussian(), los.nextGaussian(), los.nextGaussian())), .003 + .02 * los.nextDouble(), echo * (.4 + .6 * los.nextDouble()) * if (los.nextBoolean()) 1 else -1)
@@ -28,7 +31,7 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
     }
 
     fun poza(faza: Faza, bokiem: Boolean, t: Double): Poza {
-        val ruch = if (faza == Faza.POCHYLAJ) .45 * sin(t * .9) else .05 * sin(t * .7)
+        val ruch = if (faza == Faza.POCHYLAJ) .45 * sin(t * .9) else .12 * sin(t * .7)
         // Kamera patrzy mniej więcej na północ (0,1,0): pionowo pochyla się w górę i w dół, na boku w lewo i w prawo.
         val c = cos(ruch); val s = sin(ruch)
         val k = if (bokiem) doubleArrayOf(s, c, 0.0) else doubleArrayOf(0.0, c, s)
@@ -40,7 +43,8 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
     fun ramka(t0: Double, poza: Poza, kopia: Boolean, l: FloatArray, r: FloatArray) {
         val a = poza.dlugiBok
         val d = if (kopia) 0.0 else rozstaw / PREDKOSC / 2
-        val wprost = doubleArrayOf(0.0, 1.0, 0.0)
+        val k = poza.kamera
+        val wprost = norm(doubleArrayOf(-reka * k[0], 1 - reka * (k[1] - 1), -reka * k[2]))
         for (i in l.indices) {
             val t = t0 + i / FS.toDouble()
             fun mik(znak: Double, op: Double): Double {

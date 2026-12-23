@@ -74,8 +74,8 @@ class MainActivity : Activity(), SensorEventListener {
         ekranTekstowy(
             "Czy Twój telefon słyszy, skąd śpiewa ptak?",
             listOf(
-                "1.  Włącz na laptopie śpiew ptaka z YouTube'a. Wpisz „śpiew zięby” i daj dość głośno.",
-                "2.  Stań około metra od laptopa. Zdejmij etui, jeśli zasłania brzegi telefonu.",
+                "1.  Włącz śpiew zięby z YouTube'a na drugiej komórce, laptopie albo głośniku. Daj głośno.",
+                "2.  Stań około metra od tego, co gra. Zdejmij etui, jeśli zasłania brzegi telefonu.",
                 "3.  Naciśnij Zaczynam i rób to, co telefon napisze. Trwa to parę minut.",
                 "Telefon zapyta o zgodę na mikrofon i kamerę. Dźwięk i obraz nie są nigdzie zapisywane ani wysyłane.",
             ),
@@ -115,7 +115,7 @@ class MainActivity : Activity(), SensorEventListener {
         val obraz = TextureView(this)
         korzen.addView(obraz)
         kamera = if (udawany) null else Kamera(this, obraz)
-        nakladka = Nakladka(this, p, { poza() }, { kamera?.ogniskowa ?: 0f }) { p.wskazLaptopa(it) }
+        nakladka = Nakladka(this, p, { poza() }, { kamera?.ogniskowa ?: 0f }) { w, naBoku -> p.wskaz(w, naBoku) }
         korzen.addView(nakladka)
 
         obrot = FrameLayout(this)
@@ -151,12 +151,15 @@ class MainActivity : Activity(), SensorEventListener {
         val (t, o) = synchronized(p) {
             val cisza = p.cichoOd > 0 && teraz - p.cichoOd > 7_000_000_000L
             when {
-                cisza && p.faza != Faza.CELUJ -> "Nie słyszę ptaka" to "Włącz śpiew na laptopie, podgłośnij i podejdź bliżej."
-                p.faza == Faza.SZUKAM -> "Sprawdzam mikrofony" to "Trzymaj telefon jak do zdjęcia, około metra od laptopa. Ptak ma śpiewać."
-                p.faza == Faza.CELUJ -> "Dotknij laptopa na obrazie" to "Ustaw go mniej więcej na środku. Potem stój już w tym samym miejscu."
-                p.faza == Faza.POCHYLAJ -> "Pochylaj telefon" to "Powoli, w górę i w dół, tak żeby laptop jeździł po całym ekranie. Nie zasłaniaj brzegów telefonu."
-                !p.bokiem -> "Patrz na żółte paski" to "Powinny trafiać w laptopa. Trzymaj telefon pionowo. Jeśli kółko uciekło, dotknij laptopa."
-                else -> "Teraz obróć telefon na bok" to "Laptop ma być na środku. Jeśli kółko uciekło, dotknij laptopa. Nie zasłaniaj brzegów palcami."
+                cisza && p.faza != Faza.CELUJ -> "Nie słyszę ptaka" to "Podgłośnij śpiew i podejdź trochę bliżej."
+                p.faza == Faza.SZUKAM -> "Sprawdzam mikrofony" to "Trzymaj telefon jak do zdjęcia, około metra od tego, co gra. Ptak ma śpiewać."
+                p.faza == Faza.CELUJ && !p.nastrojony -> "Dotknij na obrazie tego, co gra" to "Ustaw to na środku. Potem stój już w tym samym miejscu."
+                p.faza == Faza.CELUJ && !p.bokiem -> "Dotknij jeszcze raz" to "Tego, co gra. Telefon mógł się trochę przesunąć. Trzymaj go pionowo."
+                p.faza == Faza.CELUJ && poza()?.naBoku != true -> "Teraz obróć telefon na bok" to "Tak jak do szerokiego zdjęcia."
+                p.faza == Faza.CELUJ -> "Dotknij jeszcze raz" to "Tego, co gra. Nie zasłaniaj brzegów palcami."
+                p.faza == Faza.POCHYLAJ -> "Pochylaj telefon" to "Powoli, w górę i w dół, żeby kółko jeździło po całym ekranie. Nie zasłaniaj brzegów telefonu."
+                !p.bokiem -> "Patrz na żółty pasek" to "Powoli ruszaj telefonem w górę i w dół. Gruby pasek powinien zostać na tym, co gra."
+                else -> "Patrz na żółty pasek" to "Powoli ruszaj telefonem w lewo i w prawo. Nie zasłaniaj brzegów."
             }
         }
         if (tytul.text != t) tytul.text = t
@@ -177,14 +180,14 @@ class MainActivity : Activity(), SensorEventListener {
             p.raport() + "Mikrofony: ${opisy.joinToString(" / ")}\nKamera: ${kamera?.opis}"
         zakoncz()
         android.util.Log.i("proba", raport)
-        val traf = { l: List<Trafienie> -> "${l.count { it.dobre }} z ${l.size}" }
-        val paski = "Pasek trafił w laptopa: pionowo ${traf(p.pion)}, na boku ${traf(p.bok)}."
+        val obok = { b: Boolean -> p.bladWspolny(b)?.let { "${Math.round(Math.abs(it))}°" } ?: "brak" }
+        val paski = "Gruby pasek minął cel o: pionowo ${obok(false)}, na boku ${obok(true)}. Do ${DOBRZE.toInt()}° to dobry wynik."
         val (t, o) = when (p.werdykt) {
-            Proba.Werdykt.DZIALA -> "Działa! Telefon słyszy kierunek" to "$paski Można budować całą aplikację."
+            Proba.Werdykt.DZIALA -> "Działa! Telefon słyszy kierunek" to "$paski Telefon nadaje się do szukania ptaków."
             Proba.Werdykt.CZESCIOWO -> "Działa, ale tylko w jednym ustawieniu" to "$paski Zobaczę po wyniku, czy da się to naprawić."
-            Proba.Werdykt.SLABO -> "Pasek za często chybia" to "$paski Może przeszkadzać echo. Spróbuj jeszcze raz bliżej laptopa, z dala od ścian."
+            Proba.Werdykt.SLABO -> "Pasek za często chybia" to "$paski Może przeszkadzać echo. Spróbuj jeszcze raz bliżej, z dala od ścian."
             Proba.Werdykt.JEDEN -> "Ten telefon daje tylko jeden mikrofon" to "Kierunku z samego telefonu nie będzie. Zostają kilka telefonów albo przystawka."
-            Proba.Werdykt.NIEZGODNE -> "Kierunku nie udało się ustalić" to "Dźwięk nie zmieniał się razem z ruchem telefonu. Spróbuj jeszcze raz bliżej laptopa i głośniej."
+            Proba.Werdykt.NIEZGODNE -> "Kierunku nie udało się ustalić" to "Dźwięk nie zmieniał się razem z ruchem telefonu. Spróbuj jeszcze raz bliżej i głośniej."
         }
         ekranTekstowy(t, listOf(o, "Skopiuj wynik i wklej go do naszej rozmowy. Jest w nim model telefonu i liczby z próby, nic więcej."),
             "Skopiuj wynik" to {
@@ -230,13 +233,14 @@ class MainActivity : Activity(), SensorEventListener {
         lateinit var m: Mikrofon
         m = Mikrofon(zrodlo, { l, r, t ->
             if (mikrofon === m) { if (m.opis.isNotEmpty()) opisy += "$nazwa: ${m.opis}"; p.ramka(l, r, poza(t), t) }
-        }, { powod -> if (mikrofon === m) p.wejscieNieDziala(i, powod) })
+        }, { powod -> if (mikrofon === m) p.wejscieNieDziala(i, powod) }, { w -> if (mikrofon === m) p.mikrofony(i, w) })
         mikrofon = m
         // Dwa nagrywania naraz mogłyby się pogryźć, więc nowe czeka, aż stare się skończy.
         Thread { stary?.join(1500); m.start() }.start()
     }
 
     private fun udawaj(p: Proba) = Thread {
+        p.mikrofony(1, doubleArrayOf(0.0, .145, 0.0))
         val s = Symulacja(); val l = FloatArray(OKNO); val r = FloatArray(OKNO); var t = 0.0; var czekam = 0
         while (proba === p && p.faza != Faza.WYNIK) {
             val z = s.poza(p.faza, p.bokiem, t)
@@ -244,7 +248,7 @@ class MainActivity : Activity(), SensorEventListener {
             s.ramka(t, z, p.wejscie == 0, l, r)
             symCzas = (t * 1e9).toLong()
             p.ramka(l, r, z, symCzas)
-            if (p.faza == Faza.CELUJ && ++czekam > 60) p.wskazLaptopa(doubleArrayOf(0.0, 1.0, 0.0))
+            if (p.faza == Faza.CELUJ) { if (++czekam > 60) { czekam = 0; p.wskaz(doubleArrayOf(0.0, 1.0, 0.0), z.naBoku) } }
             t += KROK / FS.toDouble()
             Thread.sleep(25)
         }

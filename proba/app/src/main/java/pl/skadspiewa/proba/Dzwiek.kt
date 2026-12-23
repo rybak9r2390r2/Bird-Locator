@@ -159,21 +159,19 @@ class Zgodnosc(val v: DoubleArray) {
     }
 }
 
-/** Pomiar przy znanym położeniu laptopa: [rzut] = cosinus kąta między długim bokiem telefonu a laptopem. */
+/** Pomiar przy znanym położeniu głośnika: [rzut] = cosinus kąta między osią mikrofonów a głośnikiem. */
 class Pomiar(val rzut: Double, val zg: Zgodnosc)
 
 /**
- * Wynik strojenia. [rozstaw] to odległość mikrofonów w metrach ze znakiem
- * (dodatni: lewy kanał to mikrofon u góry), [przes] stałe przesunięcie kanałów w sekundach.
+ * Wynik strojenia: opóźnienie = rozstaw * rzut / prędkość dźwięku + przes.
+ * [rozstaw] (w metrach, ze znakiem) wychodzi za duży, gdy ręka razem z pochylaniem przesuwa telefon,
+ * więc służy do sprawdzenia, a nie do liczenia kierunku, jeśli telefon sam podaje położenie mikrofonów.
  */
 class Strojenie(val rozstaw: Double, val przes: Double, val ocena: Double, val bezKierunku: Double) {
-    /** Czy opóźnienie naprawdę zmienia się razem z pochyleniem telefonu. */
-    val dobre get() = abs(rozstaw) in .05.. .2 && ocena > .12 && ocena > 1.25 * bezKierunku
-
-    /** Cosinus kąta do źródła dźwięku na podstawie zgodności kanałów. */
-    fun rzut(z: Zgodnosc): Double {
-        val m = abs(rozstaw) / PREDKOSC
-        return ((z.szczyt(przes - m, przes + m) - przes) * PREDKOSC / rozstaw).coerceIn(-1.0, 1.0)
+    /** Czy opóźnienie naprawdę zmienia się razem z ruchem telefonu, i to o rozsądną wartość. */
+    fun dobre(znany: Double?): Boolean {
+        val zakres = if (znany != null) .6 * znany..2.3 * znany else .05.. .29
+        return abs(rozstaw) in zakres && ocena > .12 && ocena > 1.25 * bezKierunku
     }
 
     companion object {
@@ -181,18 +179,27 @@ class Strojenie(val rozstaw: Double, val przes: Double, val ocena: Double, val b
             // Przy czystych gwizdach zgodność powtarza się co okres dźwięku, więc wolimy małe przesunięcie.
             fun ocena(s: Double, o: Double) = p.sumOf { it.zg.w(s * it.rzut / PREDKOSC + o) } / p.size * (1 - .2 * abs(o) / 350e-6)
             var naj = -1.0; var ns = 0.0; var no = 0.0; var bez = -1.0
-            for (is_ in -44..44) for (io in -70..70) {
-                val s = is_ * .005; val o = io * 5e-6
+            for (js in -30..30) for (jo in -47..47) {
+                val s = js * .01; val o = jo * 7.5e-6
                 val q = ocena(s, o)
                 if (q > naj) { naj = q; ns = s; no = o }
                 if (abs(s) < .021 && q > bez) bez = q
             }
             val s0 = ns; val o0 = no
-            for (a in -4..4) for (b in -4..4) {
+            for (a in -6..6) for (b in -6..6) {
                 val q = ocena(s0 + a * .00125, o0 + b * 1.25e-6)
                 if (q > naj) { naj = q; ns = s0 + a * .00125; no = o0 + b * 1.25e-6 }
             }
             return Strojenie(ns, no, naj, bez)
         }
     }
+}
+
+/** Zamienia opóźnienie na kierunek. [rozstaw] zawsze dodatni; oś mikrofonów wskazuje od prawego kanału do lewego. */
+class Kierunek(val rozstaw: Double, val przes: Double) {
+    fun rzut(z: Zgodnosc): Double {
+        val m = rozstaw / PREDKOSC
+        return ((z.szczyt(przes - m, przes + m) - przes) / m).coerceIn(-1.0, 1.0)
+    }
+    fun ocena(z: Zgodnosc, rzut: Double) = z.w(rozstaw * rzut / PREDKOSC + przes)
 }

@@ -14,8 +14,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Rysuje na obrazie z kamery laptopa (kółko) i paski, z których dobiega dźwięk. */
-class Nakladka(context: Context, private val proba: Proba, private val poza: () -> Poza?, private val ognisko: () -> Float, private val dotyk: (Wektor) -> Unit) : View(context) {
+/** Rysuje na obrazie z kamery głośnik (kółko) i paski, z których dobiega dźwięk. */
+class Nakladka(context: Context, private val proba: Proba, private val poza: () -> Poza?, private val ognisko: () -> Float, private val dotyk: (Wektor, Boolean) -> Unit) : View(context) {
     private val gest = resources.displayMetrics.density
     private val zolty = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(255, 217, 59); strokeJoin = Paint.Join.ROUND }
     private val bialy = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE; strokeWidth = 5 * gest }
@@ -24,13 +24,18 @@ class Nakladka(context: Context, private val proba: Proba, private val poza: () 
 
     override fun onDraw(c: Canvas) {
         val p = poza() ?: return
-        val (laptop, paski) = synchronized(proba) { proba.laptop to proba.paski.toList() }
-        zolty.strokeWidth = f * .14f // ok. 8 stopni, tyle co pole widzenia lornetki
+        val glosnik: Wektor?; val paski: List<Pasek>; val wspolne: List<Pasek>
+        synchronized(proba) { glosnik = proba.glosnik; paski = proba.paski.toList(); wspolne = listOfNotNull(proba.wspolnyPion, proba.wspolnyBok) }
+        // Cienkie paski to pojedyncze śpiewy, gruby to wszystkie razem.
+        zolty.strokeWidth = f * .025f
         paski.forEachIndexed { i, b ->
-            zolty.alpha = 60 + 110 * (i + 1) / paski.size
+            zolty.alpha = 80 + 120 * (i + 1) / paski.size
             pasek(c, p, b)
         }
-        if (laptop != null) punkt(p, laptop)?.let { (x, y) ->
+        zolty.strokeWidth = f * .14f // ok. 8 stopni, tyle co pole widzenia lornetki
+        zolty.alpha = 150
+        for (b in wspolne) pasek(c, p, b)
+        glosnik?.let { punkt(p, it) }?.let { (x, y) ->
             for (q in listOf(ciemny, bialy)) c.drawCircle(x, y, f * .1f, q)
         }
     }
@@ -64,7 +69,7 @@ class Nakladka(context: Context, private val proba: Proba, private val poza: () 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_UP) {
             val p = poza() ?: return true
-            dotyk(p.naSwiat(norm(doubleArrayOf((e.x - width / 2.0) / f, (height / 2.0 - e.y) / f, -1.0))))
+            dotyk(p.naSwiat(norm(doubleArrayOf((e.x - width / 2.0) / f, (height / 2.0 - e.y) / f, -1.0))), p.naBoku)
         }
         return true
     }

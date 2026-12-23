@@ -17,6 +17,8 @@ class Mikrofon(
     private val zrodlo: Int,
     private val ramka: (FloatArray, FloatArray, Long) -> Unit,
     private val blad: (String) -> Unit,
+    /** Od mikrofonu prawego kanału do mikrofonu lewego, w układzie telefonu, w metrach. */
+    private val mikrofony: (Wektor?) -> Unit,
 ) : Thread("mikrofon") {
     @Volatile private var dziala = true
     @Volatile var opis = ""; private set
@@ -60,7 +62,8 @@ class Mikrofon(
                 System.arraycopy(r, KROK, r, 0, OKNO - KROK)
                 for (i in 0 until KROK) { l[OKNO - KROK + i] = b[2 * i]; r[OKNO - KROK + i] = b[2 * i + 1] }
                 probek += KROK
-                if (opis.isEmpty()) opis = opisz(rec)
+                // Po obróceniu telefonu niektóre modele zmieniają mikrofony, więc pytamy co ok. 2 sekundy.
+                if (probek % (KROK * 47L) == KROK.toLong()) { opis = opisz(rec); mikrofony(polozenie(rec)) }
                 // Chwila w środku okna, w tym samym zegarze co czujnik obrotu.
                 val koniec = if (rec.getTimestamp(ts, AudioTimestamp.TIMEBASE_BOOTTIME) == AudioRecord.SUCCESS)
                     ts.nanoTime + (probek - ts.framePosition) * 1_000_000_000L / FS else SystemClock.elapsedRealtimeNanos()
@@ -83,6 +86,17 @@ class Mikrofon(
                 String.format(Locale.US, "mik %d (%.3f %.3f %.3f) kan %s", it.id, p.x, p.y, p.z, it.channelMapping.joinToString(",") { k -> "${k.first}:${k.second}" })
             }
         }.getOrDefault("brak danych o mikrofonach")
+    }
+
+    private fun polozenie(rec: AudioRecord): Wektor? {
+        if (Build.VERSION.SDK_INT < 28) return null
+        return runCatching {
+            fun kanal(k: Int) = rec.activeMicrophones.filter { m -> m.channelMapping.any { it.first == k } }.singleOrNull()?.position
+            val l = kanal(0) ?: return null; val r = kanal(1) ?: return null
+            // Nieznane położenie telefon oznacza ogromną ujemną liczbą.
+            if (listOf(l.x, l.y, l.z, r.x, r.y, r.z).any { it < -1 || it > 1 }) null
+            else doubleArrayOf((l.x - r.x).toDouble(), (l.y - r.y).toDouble(), (l.z - r.z).toDouble())
+        }.getOrNull()
     }
 
     companion object {

@@ -1,6 +1,6 @@
 # Próba mikrofonów
 
-Mała aplikacja na Androida, która sprawdza jedno: czy telefon ma dwa mikrofony nadające się do ustalania, skąd śpiewa ptak. Laptop gra ptaka, telefon stoi około metra od niego, a na obrazie z kamery żółty pasek ma trafiać w laptopa.
+Mała aplikacja na Androida, która sprawdza jedno: czy telefon ma dwa mikrofony nadające się do ustalania, skąd śpiewa ptak. Druga komórka albo głośnik gra ptaka, telefon jest około metra dalej, a na obrazie z kamery żółty pasek ma trafiać w to, co gra. Odległość mikrofonów aplikacja bierze z danych telefonu, jeśli je podaje.
 
 - `Dzwiek.kt` – porównanie dwóch kanałów i strojenie (odległość i kolejność mikrofonów)
 - `Proba.kt` – przebieg próby i wynik, bez niczego z Androida
