@@ -56,6 +56,25 @@ class ProbaTest {
         assertTrue(p.werdykt != Proba.Werdykt.DZIALA)
     }
 
+    @Test fun wejsciePsujeSieWTrakcie() {
+        var akt = 0
+        val p = Proba(List(2) { Wejscie("w$it") }) { akt = it }
+        val s = Symulacja(); val l = FloatArray(OKNO); val r = FloatArray(OKNO)
+        var zepsute = false
+        for (n in 0L until 6000L) {
+            if (p.faza == Faza.WYNIK) break
+            val t = n * KROK / FS.toDouble()
+            if (p.faza == Faza.CELUJ) p.wskazLaptopa(doubleArrayOf(0.0, 1.0, 0.0))
+            if (p.faza == Faza.PASKI && !zepsute) { zepsute = true; p.wejscieNieDziala(akt, "test") }
+            val poza = s.poza(p.faza, p.bokiem, t)
+            s.ramka(t, poza, false, l, r)
+            p.ramka(l, r, poza, (t * 1e9).toLong())
+        }
+        assertTrue(zepsute)
+        assertEquals(1, akt)
+        assertEquals(Proba.Werdykt.DZIALA, p.werdykt)
+    }
+
     @Test fun cisza() {
         val p = Proba(listOf(Wejscie("a"))) {}
         val los = java.util.Random(3)

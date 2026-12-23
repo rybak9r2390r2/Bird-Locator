@@ -154,7 +154,10 @@ class Proba(val wejscia: List<Wejscie>, private val zmienWejscie: (Int) -> Unit)
     private fun inneWejscie() {
         val i = (wejscie + 1 until wejscia.size).firstOrNull { wejscia[it].kanaly == Kanaly.DWA }
         pomiary.clear(); postep = 0.0
-        if (i == null) faza = Faza.WYNIK else przelacz(i)
+        if (i == null) { faza = Faza.WYNIK; return }
+        // Nowe wejście to inne mikrofony: strojenie od początku, stare trafienia się nie liczą.
+        if (faza == Faza.PASKI) { faza = Faza.POCHYLAJ; bokiem = false; pion.clear(); bok.clear(); paski.clear() }
+        przelacz(i)
     }
 
     private fun spiew(p: Pomiar, poza: Poza, czas: Long) {
