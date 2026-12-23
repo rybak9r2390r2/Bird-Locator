@@ -56,9 +56,10 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         obrot.layoutParams = FrameLayout.LayoutParams(if (pionowo) w else h, if (pionowo) h else w, Gravity.CENTER)
         obrot.rotation = kat.toFloat()
         gora.layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(bok, m, bok, 0) }
-        val szer = if (pionowo) -1 else a.dp(320); val strona = if (!pionowo && zPrawej) Gravity.END else Gravity.START
+        val szer = if (pionowo) -1 else a.dp(285); val strona = if (!pionowo && zPrawej) Gravity.END else Gravity.START
         karta.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.TOP or strona).apply { setMargins(bok, m + a.dp(56), bok, 0) }
         dol.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.BOTTOM or strona).apply { setMargins(bok, 0, bok, a.dp(20)) }
+        tytul.textSize = if (pionowo) 28f else 24f
         if (g != null) zdjecie.visibility = if (pionowo) View.VISIBLE else View.GONE
     }
 
@@ -83,7 +84,7 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         if (m != null && poza != null && kat != 0) {
             // Położenie kółka wzdłuż dłuższego boku ekranu: 0 to lewy brzeg czytanego tekstu, 1 to prawy.
             val x = nakladka.wzdluz(poza, m)?.let { if (kat == 90) it else 1 - it }
-            if (x != null && (if (zPrawej) x > .62 else x < .42)) { zPrawej = !zPrawej; uloz() }
+            if (x != null && (if (zPrawej) x > .53 else x < .47)) { zPrawej = !zPrawej; uloz() }
         }
         val n = sz?.slady?.size ?: 0
         val (t, o) = when {

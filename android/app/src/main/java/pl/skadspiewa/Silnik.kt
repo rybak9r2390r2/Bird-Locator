@@ -95,7 +95,7 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
     private var pelne = 0L
     private var krotkie = 0L
 
-    /** Ile trwa jedno rozpoznanie na tym telefonie, w ns. */
+    /** Ile trwa jedno rozpoznanie na tym telefonie, w ns. Wolniejszy telefon rozpoznaje rzadziej, żeby nadążyć. */
     @Volatile var czasPracy = 0L; private set
 
     /** Krótki kawałek dźwięku na końcu trzysekundowego okna; reszta to cisza. */
@@ -114,8 +114,8 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
         synchronized(this) {
             c = cel; k = doSprawdzenia.removeFirstOrNull(); t = teraz
             if (k == null) {
-                if (t - pelne > (if (c == null) 1_000_000_000L else 3_000_000_000L) && t - slychac < 2_000_000_000L && zapisane > FS) { pelne = t; cale = true; x = wytnij(FS * 3, 0) }
-                else if (c == null && slyszane.isNotEmpty() && t - krotkie > 400_000_000L && t - slychac < 600_000_000L) { krotkie = t; x = wytnij(FS, 0) }
+                if (t - pelne > maxOf(if (c == null) 1_000_000_000L else 3_000_000_000L, 2 * czasPracy) && t - slychac < 2_000_000_000L && zapisane > FS) { pelne = t; cale = true; x = wytnij(FS * 3, 0) }
+                else if (c == null && slyszane.isNotEmpty() && t - krotkie > maxOf(400_000_000L, 2 * czasPracy) && t - slychac < 600_000_000L) { krotkie = t; x = wytnij(FS, 0) }
             }
         }
         if (k != null && c != null) { sprawdz(k, c); return true }
