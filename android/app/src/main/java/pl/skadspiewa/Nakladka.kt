@@ -15,8 +15,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Co narysować na obrazie z kamery: grube paski (wszystkie śpiewy razem), cienkie (pojedyncze), kółko i znak w miejscu, którego dotknął użytkownik. */
-class Rysunek(val grube: List<Pasek>, val cienkie: List<Pasek> = emptyList(), val kolko: Wektor? = null, val wyrazny: Boolean = false, val znak: Wektor? = null)
+/**
+ * Co narysować na obrazie z kamery: grube paski (wszystkie śpiewy razem), cienkie (pojedyncze), kółko, znak w miejscu, którego dotknął użytkownik,
+ * i strzałka w stronę, w którą trzeba obrócić telefon.
+ */
+class Rysunek(val grube: List<Pasek>, val cienkie: List<Pasek> = emptyList(), val kolko: Wektor? = null, val wyrazny: Boolean = false, val znak: Wektor? = null, val strzalka: Wektor? = null)
 
 class Nakladka(
     context: Context, private val co: () -> Rysunek?, private val poza: () -> Poza?, private val ognisko: () -> Float,
@@ -29,6 +32,8 @@ class Nakladka(
     private val ciemny = kreska(CIEMNY, 12f)
     private val srodek = Paint().apply { color = Color.argb(50, 255, 255, 255) }
     private val pelny = Paint(Paint.ANTI_ALIAS_FLAG)
+    /** Ile pikseli u góry i u dołu ekranu zasłaniają karta i przyciski. */
+    var odGory = 0; var odDolu = 0
     private val f get() = ognisko().let { if (it > 0) it else height * .75f }
 
     override fun onDraw(c: Canvas) {
@@ -39,30 +44,35 @@ class Nakladka(
         zolty.alpha = if (r.wyrazny) 90 else 158
         for (b in r.grube) pasek(c, p, b)
         r.kolko?.let { kolko(c, p, it, r.wyrazny) }
+        r.strzalka?.let { strzalka(c, p.naTelefon(it)) }
         r.znak?.let { z -> punkt(p, z)?.let { (x, y) -> for ((promien, kolor) in ZNAK) { pelny.color = kolor; c.drawCircle(x, y, promien * gest, pelny) } } }
     }
 
     private fun kolko(c: Canvas, p: Poza, k: Wektor, wyrazne: Boolean) {
-        val q = punkt(p, k); val m = 34 * gest; val r = f * PROMIEN_KOLKA.toFloat()
-        if (q != null && q.first in m..width - m && q.second in m..height - m) {
+        val q = punkt(p, k); val r = f * PROMIEN_KOLKA.toFloat()
+        if (q != null && widac(p, k)) {
             c.drawCircle(q.first, q.second, r, srodek)
             c.drawCircle(q.first, q.second, r, ciemny); c.drawCircle(q.first, q.second, r, bialy)
         } else if (wyrazne) strzalka(c, p.naTelefon(k))
     }
 
-    /** Gdy ptak jest poza ekranem, strzałka przy brzegu pokazuje, w którą stronę przesunąć telefon. */
+    /** Strzałka przy brzegu ekranu, w stronę kierunku [d] w układzie telefonu. */
     private fun strzalka(c: Canvas, d: Wektor) {
         val kat = atan2(-d[1], d[0]); val x = cos(kat); val y = sin(kat)
-        val s = minOf((width / 2 - 56 * gest) / maxOf(abs(x), 1e-6), (height / 2 - 150 * gest) / maxOf(abs(y), 1e-6))
-        c.save(); c.translate((width / 2 + x * s).toFloat(), (height / 2 + y * s).toFloat()); c.rotate(Math.toDegrees(kat).toFloat())
+        val gora = maxOf(150 * gest, odGory + 50 * gest); val dol = height - maxOf(150 * gest, odDolu + 50 * gest)
+        val s = minOf((width / 2 - 56 * gest) / maxOf(abs(x), 1e-6), (dol - gora) / 2 / maxOf(abs(y), 1e-6))
+        c.save(); c.translate((width / 2 + x * s).toFloat(), ((gora + dol) / 2 + y * s).toFloat()); c.rotate(Math.toDegrees(kat).toFloat())
         pelny.color = ZOLTY; c.drawCircle(0f, 0f, 38 * gest, pelny)
         val a = 14 * gest; val g = Path().apply { moveTo(-a, 0f); lineTo(a, 0f); moveTo(a * .1f, -a * .85f); lineTo(a, 0f); lineTo(a * .1f, a * .85f) }
         ciemny.strokeWidth = 6 * gest; c.drawPath(g, ciemny); ciemny.strokeWidth = 12 * gest
         c.restore()
     }
 
-    /** Miejsce w pionie ekranu, od 0 u góry do 1 na dole. */
-    fun wzdluz(p: Poza, w: Wektor): Float? = punkt(p, w)?.let { it.second / height }
+    /** Czy kierunek [w] jest na ekranie, w części, której nic nie zasłania. */
+    fun widac(p: Poza, w: Wektor): Boolean { val q = punkt(p, w) ?: return false; val m = 34 * gest; return q.first in m..width - m && q.second in maxOf(m, odGory.toFloat())..height - maxOf(m, odDolu.toFloat()) }
+
+    /** Miejsce w pionie ekranu: 0 to góra, 1 to dół, a kierunek poza ekranem jest poniżej 0 albo powyżej 1. */
+    fun wzdluz(p: Poza, w: Wektor): Float = punkt(p, w)?.let { it.second / height } ?: if (p.naTelefon(w)[1] > 0) -1f else 2f
 
     private fun punkt(p: Poza, w: Wektor): Pair<Float, Float>? {
         val d = p.naTelefon(w)

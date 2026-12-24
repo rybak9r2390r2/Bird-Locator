@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sprawdza całą aplikację na emulatorze i robi zdjęcia ekranów. Użycie: ekrany.sh część plik-x86_64.apk nagranie.f32
-# Części (lista, mikrofony, prawdziwy) są niezależne i na GitHubie idą obok siebie.
+# Części (lista, przelot, odleglosc, mikrofony, prawdziwy) są niezależne i na GitHubie idą obok siebie.
 # Nagranie: 48 kHz, jeden kanał, liczby 32-bitowe; aplikacja słyszy je tak, jakby dochodziło z jednego miejsca.
 set -eu
 CZESC=$1; shift
@@ -63,6 +63,30 @@ adb shell input swipe 500 1900 500 500 300; sleep 1; krok dotknij 'Zdjęcia i ź
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/lista.txt
 grep -q 'Etap: JEST' ekrany/lista.txt || BLEDY=$((BLEDY+1))
 grep -q 'Pomyłka w stopniach: kółko [0-9]' ekrany/lista.txt || BLEDY=$((BLEDY+1)) ;;
+przelot) # Ptak przelatuje w prawo: strzałka, a potem nowe kółko. Ekran ma 360 jednostek szerokości, jak OnePlus CPH2465.
+adb shell wm density 480; sleep 3; adb logcat -c
+adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32 --ez przelot true
+krok dotknij 'Znajdź (?:go|ją)' 40
+krok czekaj 'Szukaj dalej' 60; zdjecie 40-kolko
+krok czekaj 'Przeni(?:ósł|osła) się w prawo' 60; zdjecie 41-strzalka
+krok czekaj 'Jest w tym kierunku' 60; zdjecie 42-kierunek
+krok czekaj 'Szukaj dalej' 60; sleep 1; zdjecie 43-nowe-kolko
+krok dotknij 'Wróć'; sleep 1
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/przelot.txt
+grep -q 'Etap: JEST' ekrany/przelot.txt || BLEDY=$((BLEDY+1)) ;;
+odleglosc) # „Jak daleko?”: ptak jest 14 m dalej, a po przejściu 7 m w bok prawie 16 m.
+adb shell wm density 480; sleep 3; adb logcat -c
+adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32
+krok dotknij 'Znajdź (?:go|ją)' 40
+krok dotknij 'Jak daleko\?' 60; krok czekaj 'Przejdź 10 kroków w bok'; zdjecie 50-przejscie-pionowo
+sleep 16; zdjecie 51-przejscie-na-boku
+krok dotknij 'Jestem po prawej'; krok czekaj 'Stań przodem do ptaka|Słyszę!'; zdjecie 52-nowe-miejsce
+krok czekaj 'Około 1[2-9] m stąd' 60; zdjecie 53-odleglosc-na-boku
+sleep 16; zdjecie 54-odleglosc-pionowo
+krok dotknij 'Wróć'; krok dotknij 'Ustawienia'; sleep 1; adb shell input swipe 500 1500 500 700 300; sleep 1
+krok dotknij 'Dłuższe kroki'; krok czekaj '10 kroków to 7,1 m'; zdjecie 55-krok
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/odleglosc.txt
+grep -q 'Odległość: 1[2-9]\.' ekrany/odleglosc.txt || BLEDY=$((BLEDY+1)) ;;
 mikrofony) # Sprawdzenie mikrofonów na udawanym telefonie.
 adb shell am start -W -n $A.SprawdzenieActivity --ez udawany true; sleep 2; krok dotknij Zaczynam
 for i in $(seq 50); do sleep 2; [ "$i" = 12 ] && zdjecie 20-mikrofony; adb logcat -d -s proba:I | grep -q 'Wynik:' && break; done

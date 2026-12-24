@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
@@ -61,7 +62,7 @@ class MainActivity : Activity() {
         zdjecia = Zdjecia(this)
         okolica = Okolica(this, pamiec, gatunki)
         ustawienie = Ustawienie(this)
-        sluch = Sluch(this, pamiec, gatunki, ustawienie, nagranie)
+        sluch = Sluch(this, pamiec, gatunki, ustawienie, nagranie, intent.getBooleanExtra("przelot", false))
         korzen = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         setContentView(korzen)
         if (maMikrofon) lista() else powitanie()
@@ -284,6 +285,13 @@ class EkranUstawienia(private val a: MainActivity) : Ekran {
         k.addView(a.guzik("Sprawdź klucz") { sprawdz() }, lp(-1, a.dp(64), a.dp(14)))
         k.addView(wynik, lp(-1, -2, a.dp(14)))
         k.addView(a.tekst("Klucz zostaje tylko w tym telefonie.", 15f, kolor = SZARY), lp(-1, -2, a.dp(12)))
+        k.addView(a.naglowek("Twój krok", 26f), lp(-1, -2, a.dp(34)))
+        k.addView(a.tekst("Od niego zależy odległość, którą podaje „Jak daleko?”. Przejdź 10 zwykłych kroków i zmierz je raz miarką.", 17f), lp(-1, -2, a.dp(8)))
+        val kroki = a.tekst("", 18f, true).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        fun zmien(o: Double) { a.pamiec.dziesiecKrokow += o; kroki.text = "10 kroków to %.1f m".format(java.util.Locale("pl"), a.pamiec.dziesiecKrokow) }
+        val mniej = a.guzik("−", JASNY, 26f) { zmien(-.1) }.apply { contentDescription = "Krótsze kroki" }; val wiecej = a.guzik("+", JASNY, 26f) { zmien(.1) }.apply { contentDescription = "Dłuższe kroki" }
+        zmien(0.0)
+        k.addView(a.poziom().apply { addView(mniej, lp(a.dp(64), a.dp(56))); addView(kroki, lp(0, -2, waga = 1f)); addView(wiecej, lp(a.dp(64), a.dp(56))) }, lp(-1, -2, a.dp(12)))
         k.addView(a.naglowek("Telefon", 26f), lp(-1, -2, a.dp(34)))
         val stan = when {
             a.sluch.jedenMikrofon -> "Ten telefon daje tylko jeden mikrofon. Rozpozna ptaka, ale nie pokaże kierunku."

@@ -42,7 +42,7 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
         for (k in 0..1) energia[k] *= .99
         for (i in OKNO - KROK until OKNO) pamiec[(zapisane++ % pamiec.size).toInt()] = z[i]
         if (x.aktywna) slychac = czas
-        if (cel != null && poza != null) grupuj(x, poza, czas)
+        if (cel?.idzie == false && poza != null) grupuj(x, poza, czas)
     }
 
     /** Ostatnie [n] próbek, z pominięciem [koniec] najnowszych. */
@@ -53,6 +53,8 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
 
     // ---------- Szukanie jednego ptaka
     class Cel(val gatunek: Gatunek?, val mikrofony: Wejscie, val szukanie: Szukanie) {
+        /** Użytkownik idzie kilka kroków w bok. Po drodze kierunek ciągle się zmienia, więc śpiewy się nie liczą. */
+        @Volatile var idzie = false
         var odrzucone = 0
         val dziennik = ArrayDeque<String>()
     }
@@ -64,6 +66,16 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
         grupa.clear(); grupaPoza = null; doSprawdzenia.clear()
         analiza = Analiza(if (g != null && g.lacina in NISKIE) 450 else 1500)
         cel = Cel(g, mikrofony, Szukanie(k))
+    }
+
+    /** Początek przejścia w bok albo rezygnacja z niego. */
+    @Synchronized fun idzie(tak: Boolean) { cel?.idzie = tak; grupa.clear(); grupaPoza = null; doSprawdzenia.clear() }
+
+    /** Użytkownik stoi w nowym miejscu. Zamiast śpiewów sprzed przejścia zostaje tylko kierunek, z którego przyszły. */
+    @Synchronized fun stoi(p: Przejscie) {
+        val c = cel ?: return; val k = c.mikrofony.kierunek ?: return
+        idzie(false)
+        cel = Cel(c.gatunek, c.mikrofony, Szukanie(k, p)).apply { odrzucone = c.odrzucone; dziennik += c.dziennik; dziennik += p.opis }
     }
 
     @Synchronized fun przestanSzukac() { cel = null; grupa.clear(); doSprawdzenia.clear(); analiza = Analiza() }

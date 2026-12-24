@@ -29,8 +29,11 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
     private val gora = a.poziom()
     /** „Widzę go!” jest od początku i zawsze w tym samym miejscu: na samym dole, a na boku w prawym dolnym rogu. */
     private val glowny = a.guzik("", ZOLTY, 24f) { if (sprawdzian == null) widze() else zapisz() }
-    private val drugi = a.guzik("", Color.WHITE, 17f) { if (sprawdzian == null) odNowa() else zapisz() }
-    private val dol = a.pion().apply { isBaselineAligned = false }
+    private val drugi = a.guzik("", Color.WHITE, 17f) { if (idzie != null) stoi(-1) else if (sprawdzian == null) odNowa() else zapisz() }
+    private val trzeci = a.guzik("", Color.WHITE, 17f) { if (idzie != null) stoi(1) else jakDaleko() }
+    private val para = a.poziom(drugi, trzeci).apply { isBaselineAligned = false }
+    private val dol = a.pion(para, glowny).apply { isBaselineAligned = false }
+    private val szkic = Szkic(a).apply { visibility = View.GONE }
     override val widok = FrameLayout(a)
     private var kat = 0
     /** Na boku karta stoi po tej stronie, po której nie ma kółka ani zaznaczonego ptaka. */
@@ -44,6 +47,8 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
     private var dotkniec = 0
     private var odKiedy = 0L
     private var zapisany = false
+    /** Po naciśnięciu „Jak daleko?”: kierunek kółka z miejsca, z którego użytkownik idzie w bok. */
+    private var idzie: Wektor? = null
 
     init {
         widok.setBackgroundColor(if (a.udawane) Color.rgb(139, 171, 118) else Color.BLACK)
@@ -54,8 +59,7 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         if (g == null) zdjecie.visibility = View.GONE else { zdjecie.contentDescription = g.nazwa; a.zdjecia.pokaz(zdjecie, g, true) }
         // Zmiany tekstu czyta też czytnik ekranu.
         tytul.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        dol.addView(drugi); dol.addView(glowny)
-        obrot.addView(gora); obrot.addView(karta); obrot.addView(dol)
+        obrot.addView(szkic); obrot.addView(gora); obrot.addView(karta); obrot.addView(dol)
         widok.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob -> if (r - l != orr - ol || b - t != ob - ot) widok.post { uloz() } }
         kamera?.start()
         odNowa()
@@ -73,54 +77,72 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         // Na boku przyciski stoją obok siebie, żeby karta zmieściła się też nad nimi. Nie przeskakują razem z kartą, bo wtedy łatwo nie trafić.
         dol.orientation = if (pionowo) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         dol.layoutParams = FrameLayout.LayoutParams(if (pionowo) -1 else -2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(bok, 0, bok, a.dp(if (pionowo) 20 else 16)) }
-        drugi.layoutParams = if (pionowo) lp(-1, a.dp(56)) else lp(-2, a.dp(58))
+        para.layoutParams = lp(if (pionowo) -1 else -2, -2)
+        for (b in listOf(drugi, trzeci)) {
+            b.layoutParams = if (pionowo) lp(0, a.dp(56), waga = 1f, lewo = if (b === trzeci) a.dp(8) else 0) else lp(-2, a.dp(58), lewo = if (b === trzeci) a.dp(8) else 0)
+            a.dp(if (pionowo) 8 else 18).let { b.setPadding(it, 0, it, 0) }
+        }
         glowny.layoutParams = if (pionowo) lp(-1, a.dp(72), a.dp(10)) else lp(-2, a.dp(58), lewo = a.dp(8))
+        szkic.layoutParams = if (pionowo) FrameLayout.LayoutParams(-1, a.dp(230), Gravity.CENTER).apply { setMargins(bok, a.dp(90), bok, 0) }
+            else FrameLayout.LayoutParams(-1, -1).apply { setMargins(bok + szer + a.dp(12), m, bok, a.dp(84)) }
         glowny.minWidth = a.dp(if (pionowo) 0 else 160)
         tytul.textSize = if (pionowo) 28f else 24f
     }
 
-    private fun odNowa() { zapiszRaport(); a.sluch.silnik?.przestanSzukac(); rysunek = null }
+    private fun odNowa() { zapiszRaport(); a.sluch.silnik?.przestanSzukac(); rysunek = null; idzie = null }
     fun wznow() { kamera?.start() }
     /** Po powrocie telefon może inaczej liczyć strony świata, więc wszystko zaczyna się od nowa. */
-    fun wstrzymaj() { kamera?.stop(); zapiszRaport(); a.sluch.silnik?.przestanSzukac(); sprawdzian = null; znak = null }
-    fun wroc() { if (sprawdzian == null) a.lista() else { sprawdzian = null; znak = null } }
+    fun wstrzymaj() { kamera?.stop(); odNowa(); sprawdzian = null; znak = null }
+    fun wroc() {
+        if (idzie != null) { idzie = null; a.sluch.silnik?.idzie(false) }
+        else if (sprawdzian == null) a.lista() else { sprawdzian = null; znak = null }
+    }
 
     override fun odswiez() {
         val s = a.sluch.silnik; val w = a.sluch.wejscie
         val brak = a.brakKierunku()
         if (brak != null) { a.szukaj(g); return } // telefon dopiero teraz okazał się bez drugiego mikrofonu
         // Zaczyna, gdy mikrofon i rozpoznawanie są gotowe, i zaczyna od nowa, gdy telefon zmieni wejście.
-        if (s != null && w?.kierunek != null && s.cel?.mikrofony !== w) s.szukaj(g, w)
+        if (s != null && w?.kierunek != null && s.cel?.mikrofony !== w) { s.szukaj(g, w); idzie = null }
         val poza = a.ustawienie.teraz()
         poza?.gora?.let { q ->
             val n = when { q[0] > .75 -> 90; q[0] < -.75 -> -90; q[1] > .75 -> 0; else -> kat }
             if (n != kat) { kat = n; uloz() }
         }
         val sp = sprawdzian
-        if (sp == null) szukanie(s, poza) else zaznaczanie(sp, poza)
-        val szukam = sprawdzian == null
+        if (sp != null) zaznaczanie(sp, poza) else if (idzie != null) przejscie() else szukanie(s, poza)
+        val szukam = sprawdzian == null && idzie == null
         stan.visibility = if (szukam) View.VISIBLE else View.INVISIBLE
         zdjecie.visibility = if (g != null && kat == 0 && szukam) View.VISIBLE else View.GONE
+        szkic.visibility = if (idzie != null) View.VISIBLE else View.GONE
         // Dotknięcie karty to nie dotknięcie obrazu pod nią.
-        karta.isClickable = !szukam
+        karta.isClickable = sprawdzian != null
+        nakladka.odGory = if (kat == 0) karta.bottom else 0; nakladka.odDolu = if (kat == 0) widok.height - dol.top else 0
         nakladka.invalidate()
     }
 
     private fun szukanie(s: Silnik?, poza: Poza?) {
         val sz = s?.cel?.szukanie; val st = sz?.stan ?: Stan(); val e = st.etap; val m = st.miejsce; val naBoku = poza?.naBoku == true
         val spiewy = if (naBoku) st.bok else st.pion
+        val paski = listOfNotNull(st.pasPion, st.pasBok)
         // Gdy śpiewy sobie przeczą, wspólny pasek byłby zmyślony. Zamiast niego widać pasek każdego śpiewu.
-        rysunek = if (sz != null && e == Etap.ROZNE) Rysunek(emptyList(), spiewy.takeLast(Szukanie.OSTATNIE).map(sz::pasek)) else Rysunek(listOfNotNull(st.pasPion, st.pasBok), emptyList(), m, m != null)
-        omin(poza, m)
+        rysunek = if (sz != null && e == Etap.ROZNE) Rysunek(emptyList(), spiewy.takeLast(Szukanie.OSTATNIE).map(sz::pasek)) else Rysunek(paski, emptyList(), m, m != null, strzalka = if (m == null) poza?.let { strzalka(st, paski, it) } else null)
+        omin(poza, m ?: rysunek?.strzalka)
         val go = if (g?.zenski == true) "ją" else "go"
         fun poczekaj(l: List<Spiew>) = if (l.isEmpty()) "poczekaj na dwa śpiewy" else "poczekaj na następny śpiew"
         val (t, o) = when {
             sz == null -> "Włączam mikrofon" to "To potrwa parę sekund."
             a.sluch.stan == Sluch.Stan.CISZA -> "Mikrofon nic nie słyszy" to "Sprawdź, czy nie jest wyłączony w szybkich ustawieniach telefonu."
-            m != null -> gdzie(m) to (a.zdjecia.karty[g?.lacina]?.opis?.ifEmpty { null } ?: "Patrz tam, gdzie jest kółko.")
+            st.odleglosc != null -> st.odleglosc.slowami()
+            m != null -> gdzie(m) to (a.zdjecia.karty[g?.lacina]?.opis?.ifEmpty { null } ?: "Patrz tam, gdzie jest kółko.") + if (naBoku) "" else " Obróć telefon na bok, a zauważę też, gdy odleci."
+            e == Etap.PRZENIOSL && st.skad != null -> "${if (g == null) "Głos przeniósł się" else if (g.zenski) "Przeniosła się" else "Przeniósł się"} ${paski.maxBy { odstep(it.najblizej(st.skad), st.skad) }.strona(st.skad)}" to
+                "Skieruj telefon w tę stronę, aż zobaczysz żółty pasek. Jeszcze jeden śpiew dla pewności."
             e == Etap.ROZNE && g == null -> "Głosy z różnych stron" to "Śpiewa kilka ptaków naraz. Wróć i wybierz jednego z listy."
             e == Etap.ROZNE -> "Słyszę $go z różnych stron" to "Pewnie śpiewają dwa takie ptaki albo ten się przeniósł. Podejdź bliżej jednego i zacznij od nowa."
             e == Etap.ECHO -> "Za dużo echa" to "Nie chcę zgadywać. Przejdź kilka kroków w bok i spróbuj jeszcze raz."
+            // Po przejściu w bok wysokość jest już znana.
+            e == Etap.OBROC_NA_BOK && st.przejscie != null && st.bok.isEmpty() -> "Stań przodem do ptaka" to "${if (naBoku) "Trzymaj telefon na boku" else "Obróć telefon na bok"} i poczekaj na dwa śpiewy."
+            e == Etap.OBROC_NA_BOK && st.przejscie != null && !naBoku -> "Słyszę!" to "Obróć telefon na bok i ${poczekaj(st.bok)}."
             e == Etap.OBROC_NA_BOK && !naBoku -> "Jest na tej wysokości" to "Teraz obróć telefon na bok i ${poczekaj(st.bok)}."
             e == Etap.OBROC_PIONOWO && naBoku -> "Jest w tym kierunku" to "Teraz obróć telefon pionowo i ${poczekaj(st.pion)}."
             e == Etap.PRAWIE -> "Prawie mam" to if (st.pion.size + st.bok.size < 6) "Jeszcze jeden śpiew dla pewności." else "Trudne miejsce, słychać echo. Czekaj na kolejne śpiewy albo podejdź bliżej."
@@ -132,18 +154,46 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
             if (poprzedni != null && e in ZMIANY) widok.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             poprzedni = e
         }
-        napisz(t, o, if (m != null) POMARANCZ else Color.WHITE)
+        napisz(t, if (st.uciekl) "Ptak zmienił miejsce, więc odległości nie podam. $o" else o, if (m != null) POMARANCZ else if (e == Etap.PRZENIOSL) ZOLTY else Color.WHITE)
         ustaw(glowny, if (g == null) "Widzę ptaka!" else "Widzę $go!", ZOLTY)
         ustaw(drugi, when { m != null -> "Szukaj dalej"; e == Etap.ROZNE && g != null -> "Zacznij od nowa"; e == Etap.ECHO -> "Jestem w nowym miejscu"; else -> null }, if (m != null) Color.WHITE else CIEMNY)
+        ustaw(trzeci, if (m != null && st.odleglosc == null) "Jak daleko?" else null, Color.WHITE)
         val spiewa = s != null && if (g == null) s.teraz - s.slychac < 400_000_000L else maxOf(st.slady.lastOrNull()?.czas ?: 0L, synchronized(s.slyszane) { s.slyszane.firstOrNull { it.g === g }?.spiewal ?: 0L }).let { it > 0 && s.teraz - it < 2_000_000_000L + 2 * s.czasPracy }
         if (stan.text != (if (spiewa) "Śpiewa teraz" else "Cisza")) { stan.text = if (spiewa) "Śpiewa teraz" else "Cisza"; stan.background = a.tlo(if (spiewa) ZOLTY else Color.WHITE, 22) }
+    }
+
+    /** Dokąd obrócić telefon, gdy paska nie widać na ekranie. Po przelocie strzałka jest od razu, nawet gdy pasek widać przy brzegu. */
+    private fun strzalka(st: Stan, paski: List<Pasek>, p: Poza): Wektor? {
+        if (paski.isEmpty()) return st.przejscie?.okolo?.takeIf { odstep(it, p.kamera) > 35 }
+        val u = paski.map { it.najblizej(p.kamera) }.maxBy { odstep(it, p.kamera) }
+        return u.takeIf { if (st.etap == Etap.PRZENIOSL) odstep(it, p.kamera) > 10 else !nakladka.widac(p, it) }
+    }
+
+    private fun jakDaleko() {
+        idzie = a.sluch.silnik?.cel?.szukanie?.stan?.miejsce ?: return
+        a.sluch.silnik?.idzie(true); odKiedy = SystemClock.uptimeMillis()
+        // Rysunek zajmuje prawą stronę.
+        if (zPrawej) { zPrawej = false; uloz() }
+    }
+
+    /** Użytkownik idzie w bok. Kółka już nie widać, bo z nowego miejsca do ptaka patrzy się w inną stronę. */
+    private fun przejscie() {
+        rysunek = null
+        napisz("Przejdź 10 kroków w bok", "W lewo albo w prawo, prosto i zwykłym krokiem. Nie wyłączaj ekranu.", Color.WHITE)
+        ustaw(glowny, null, ZOLTY); ustaw(drugi, "Jestem po lewej", ZOLTY); ustaw(trzeci, "Jestem po prawej", ZOLTY)
+    }
+
+    private fun stoi(strona: Int) {
+        // Podwójne naciśnięcie „Jak daleko?” to jeszcze nie koniec przejścia.
+        val od = idzie ?: return; if (SystemClock.uptimeMillis() - odKiedy < 1500) return
+        idzie = null; a.sluch.silnik?.stoi(Przejscie(od, a.pamiec.dziesiecKrokow, strona))
     }
 
     /** Na boku przenosi kartę na tę stronę ekranu, po której nie ma miejsca [u]. */
     private fun omin(poza: Poza?, u: Wektor?) {
         if (poza == null || u == null || kat == 0) return
         // Położenie wzdłuż dłuższego boku ekranu: 0 to lewy brzeg czytanego tekstu, 1 to prawy.
-        val x = nakladka.wzdluz(poza, u)?.let { if (kat == 90) it else 1 - it } ?: return
+        val x = nakladka.wzdluz(poza, u).let { if (kat == 90) it else 1 - it }
         if (if (zPrawej) x > .53 else x < .47) { zPrawej = !zPrawej; uloz() }
     }
 
@@ -160,7 +210,7 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
             napisz(t, "$o Nie tu był ptak? Dotknij jeszcze raz.", Color.WHITE)
         }
         ustaw(glowny, if (u == null) null else "Zapisz", ZOLTY)
-        ustaw(drugi, if (u == null) "Zapisz bez zaznaczania" else null, Color.WHITE)
+        ustaw(drugi, if (u == null) "Zapisz bez zaznaczania" else null, Color.WHITE); ustaw(trzeci, null, Color.WHITE)
     }
 
     private var kolorKarty = 0
@@ -210,12 +260,12 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
         val st = c.szukanie.stan
         a.pamiec.raport = "SKĄD ŚPIEWA ${a.packageManager.getPackageInfo(a.packageName, 0).versionName}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
             "Ptak: ${g?.nazwa ?: "dowolny"}. Etap: ${st.etap}, pewność ${"%.2f".format(st.pewnosc)}, zaliczone ${st.slady.size}, odrzucone ${c.odrzucone}, śpiewów pionowo ${st.pion.size}, na boku ${st.bok.size}\n" +
-            (if (st.miejsce != null) "Wysokość kółka: ${"%.0f".format(Math.toDegrees(asin(st.miejsce[2])))}°\n" else "") + (if (zapisany) (sprawdzian?.raport(znak, dotkniec) ?: "ZNALEZIONY przed pierwszym zaliczonym śpiewem") + "\n" else "") +
+            (if (st.miejsce != null) "Wysokość kółka: ${"%.0f".format(Math.toDegrees(asin(st.miejsce[2])))}°\n" else "") + (st.odleglosc?.let { "Odległość: ${it.opis}\n" } ?: "") + (if (zapisany) (sprawdzian?.raport(znak, dotkniec) ?: "ZNALEZIONY przed pierwszym zaliczonym śpiewem") + "\n" else "") +
             "Słuch: ${a.sluch.opis}\nRozpoznanie: ${(a.sluch.silnik?.czasPracy ?: 0) / 1_000_000} ms\nKamera: ${kamera?.opis}\n" + d.joinToString("\n")
         android.util.Log.i("skad", a.pamiec.raport)
     }
 
     override fun koniec() { zapiszRaport(); a.sluch.silnik?.przestanSzukac(); kamera?.stop() }
 
-    companion object { private val ZMIANY = setOf(Etap.OBROC_NA_BOK, Etap.OBROC_PIONOWO, Etap.JEST) }
+    companion object { private val ZMIANY = setOf(Etap.OBROC_NA_BOK, Etap.OBROC_PIONOWO, Etap.JEST, Etap.PRZENIOSL) }
 }

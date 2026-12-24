@@ -19,7 +19,7 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
     }
 
     /** Śpiew: krótkie zmienne gwizdy, trochę ponad sekunda, potem przerwa. */
-    private fun ptak(t: Double): Double {
+    private fun spiew(t: Double): Double {
         if (t < 0) return 0.0
         if (nagranie != null) {
             val p = t * FS; val i = p.toLong(); val q = p - i
@@ -37,27 +37,32 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
         return .1 * ob * (sin(faza) + .3 * sin(2 * faza))
     }
 
-    fun poza(faza: Faza, bokiem: Boolean, t: Double): Poza {
+    /** [azymut] to kąt w radianach, o który użytkownik jest obrócony w prawo od północy. */
+    fun poza(faza: Faza, bokiem: Boolean, t: Double, azymut: Double = 0.0): Poza {
         val ruch = if (faza == Faza.POCHYLAJ) .45 * sin(t * .9) else .12 * sin(t * .7)
         // Kamera patrzy mniej więcej na północ (0,1,0): pionowo pochyla się w górę i w dół, na boku w lewo i w prawo.
         val c = cos(ruch); val s = sin(ruch)
         val k = if (bokiem) doubleArrayOf(s, c, 0.0) else doubleArrayOf(0.0, c, s)
         val x = if (bokiem) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(1.0, 0.0, 0.0)
         val y = if (bokiem) doubleArrayOf(-c, s, 0.0) else doubleArrayOf(0.0, -s, c)
-        return Poza(FloatArray(9) { i -> val w = i / 3; when (i % 3) { 0 -> x[w]; 1 -> y[w]; else -> -k[w] }.toFloat() })
+        val ca = cos(azymut); val sa = sin(azymut)
+        fun obroc(v: Wektor) = doubleArrayOf(v[0] * ca + v[1] * sa, v[1] * ca - v[0] * sa, v[2])
+        val m = listOf(obroc(x), obroc(y), obroc(k))
+        return Poza(FloatArray(9) { i -> (m[i % 3][i / 3] * if (i % 3 == 2) -1 else 1).toFloat() })
     }
 
-    fun ramka(t0: Double, poza: Poza, kopia: Boolean, l: FloatArray, r: FloatArray) {
+    /** [ptak] to kierunek śpiewu; pusty oznacza ptaka na północy. */
+    fun ramka(t0: Double, poza: Poza, kopia: Boolean, l: FloatArray, r: FloatArray, ptak: Wektor? = null) {
         val a = poza.dlugiBok
         val d = if (kopia) 0.0 else rozstaw / PREDKOSC / 2
         val k = poza.kamera
         val wprost = norm(doubleArrayOf(-reka * k[0], 1 - reka * (k[1] - 1), -reka * k[2]))
         for (i in l.indices) {
             val t = t0 + i / FS.toDouble()
-            val skad = if (drugi != null && (t / CO_ILE).toInt() % 2 == 1) drugi else wprost
+            val skad = ptak ?: if (drugi != null && (t / CO_ILE).toInt() % 2 == 1) drugi else wprost
             fun mik(znak: Double, op: Double): Double {
-                var s = ptak(t - op + znak * d * iloczyn(a, skad))
-                for ((u, o, g) in odbicia) s += g * ptak(t - op - o + znak * d * iloczyn(a, u))
+                var s = spiew(t - op + znak * d * iloczyn(a, skad))
+                for ((u, o, g) in odbicia) s += g * spiew(t - op - o + znak * d * iloczyn(a, u))
                 return s
             }
             val x = mik(1.0, 0.0) + .0008 * los.nextGaussian()

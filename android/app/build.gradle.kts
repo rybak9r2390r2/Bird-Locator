@@ -10,8 +10,8 @@ android {
         applicationId = "pl.skadspiewa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2"
+        versionCode = 3
+        versionName = "3"
         // Telefony mają arm64-v8a; emulator w testach dostaje -Pabi=x86_64.
         ndk { abiFilters += (project.findProperty("abi") as String? ?: "arm64-v8a") }
     }

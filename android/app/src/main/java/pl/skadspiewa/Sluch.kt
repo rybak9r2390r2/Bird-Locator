@@ -10,6 +10,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import kotlin.math.atan2
 
 /** Jak telefon jest ustawiony, z krótką historią, żeby dobrać ustawienie do chwili nagrania. */
 class Ustawienie(c: Context) : SensorEventListener {
@@ -32,7 +33,7 @@ class Ustawienie(c: Context) : SensorEventListener {
 }
 
 /** Mikrofon i rozpoznawanie: wybiera wejście z dwoma prawdziwymi mikrofonami i karmi [silnik]. */
-class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gatunki, val ustawienie: Ustawienie, private val udawanyPlik: File?) {
+class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gatunki, val ustawienie: Ustawienie, private val udawanyPlik: File?, private val udawanyPrzelot: Boolean = false) {
     enum class Stan { WCZYTUJE, SLUCHA, CISZA, BLAD }
     @Volatile var stan = Stan.WCZYTUJE; private set
     @Volatile var silnik: Silnik? = null; private set
@@ -146,15 +147,33 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
         val s = Symulacja(rozstaw = .143, przes = 0.0, reka = 0.0, nagranie = x); val l = FloatArray(OKNO); val r = FloatArray(OKNO); var t = 0.0
         wejscie = Wejscie("udawane").apply { ustaw(doubleArrayOf(0.0, .143, 0.0)); kierunek = Kierunek(.143, 0.0) }
         val moj = bieg + 1 // numer nadany zaraz po starcie
-        var bok = false; var cel: Silnik.Cel? = null
+        var bok = false; var cel: Silnik.Cel? = null; var kolkoOd = 0.0; var ciszaDo = 0.0; var idzieOd = 0.0; var wynikOd = 0.0; var ptak = doubleArrayOf(0.0, 1.0, 0.0); var przodem = 0.0
         while (dziala && bieg <= moj) {
             // Udawany użytkownik zaczyna pionowo i obraca telefon, gdy aplikacja o to prosi.
             val c = silnik?.cel; if (c !== cel) { cel = c; bok = false }
-            when (c?.szukanie?.stan?.etap) { Etap.OBROC_NA_BOK -> bok = true; Etap.OBROC_PIONOWO -> bok = false; else -> {} }
-            val p = s.poza(Faza.PASKI, bok, t)
-            ustawienie.udawane = p; s.ramka(t, p, false, l, r); poziom = .6f
+            val st = c?.szukanie?.stan
+            when (st?.etap) { Etap.OBROC_NA_BOK -> bok = true; Etap.OBROC_PIONOWO -> bok = false; else -> {} }
+            // Ptak siedzi 14 m dalej, na wysokości oczu. Po przejściu w bok widać go w innym kierunku.
+            st?.przejscie?.let { ptak = norm(doubleArrayOf(-it.strona * it.metry, 14.0, 0.0)); przodem = atan2(ptak[0], ptak[1]) }
+            // Ekrany przejścia i odległości widać raz pionowo, raz na boku.
+            if (c?.idzie == true) { if (idzieOd == 0.0) idzieOd = t; bok = t > idzieOd + 12 }
+            if (st?.odleglosc != null) { if (wynikOd == 0.0) wynikOd = t; bok = t < wynikOd + 12 }
+            if (udawanyPrzelot) {
+                if (st?.etap == Etap.JEST && kolkoOd == 0.0) kolkoOd = t
+                // Kilkanaście sekund po kółku, w przerwie między śpiewami, ptak przelatuje w prawo. Śpiewa raz i milknie na chwilę, żeby było widać strzałkę.
+                val cicho = silnik?.let { it.teraz - it.slychac > 400_000_000L } == true
+                if (kolkoOd > 0 && t > kolkoOd + (if (cicho) 15 else 30)) ptak = PRZELOT
+                if (st?.etap == Etap.PRZENIOSL && ciszaDo == 0.0) ciszaDo = t + 20
+                if (ciszaDo > 0 && t > ciszaDo) przodem = atan2(PRZELOT[0], PRZELOT[1])
+            }
+            val p = s.poza(Faza.PASKI, bok, t, przodem)
+            ustawienie.udawane = p; s.ramka(t, p, false, l, r, ptak); poziom = .6f
+            if (t < ciszaDo) for (i in l.indices) { l[i] *= .001f; r[i] *= .001f }
             silnik?.ramka(l, r, p, (t * 1e9).toLong() + 1); t += KROK / FS.toDouble()
             Thread.sleep(30)
         }
     }.start()
+
+    /** Dokąd przelatuje udawany ptak: 42 stopnie w prawo i trochę wyżej. */
+    private companion object { val PRZELOT = norm(doubleArrayOf(.9, 1.0, .3)) }
 }

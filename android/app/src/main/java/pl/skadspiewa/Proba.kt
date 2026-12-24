@@ -31,7 +31,18 @@ class Poza(val r: FloatArray) {
 
 fun plus(a: Wektor, x: Double, b: Wektor, y: Double): Wektor = DoubleArray(3) { a[it] * x + b[it] * y }
 
-class Pasek(val os: Wektor, val rzut: Double)
+class Pasek(val os: Wektor, val rzut: Double) {
+    /** Miejsce na pasku najbliższe kierunkowi [k]. */
+    fun najblizej(k: Wektor): Wektor {
+        val w = plus(k, 1.0, os, -iloczyn(k, os))
+        return if (iloczyn(w, w) < 1e-9) k else plus(os, rzut, norm(w), sqrt(1 - rzut * rzut))
+    }
+    /** Po której stronie kierunku [k] leży pasek. */
+    fun strona(k: Wektor): String {
+        val n = najblizej(k)
+        return if (abs(os[2]) > .75) { if (n[2] > k[2]) "wyżej" else "niżej" } else if (k[0] * n[1] < k[1] * n[0]) "w prawo" else "w lewo"
+    }
+}
 /** Jeden śpiew: gdzie głośnik był naprawdę i co wyszło z dźwięku. */
 class Trafienie(val prawda: Double, val wynik: Double, val zg: Zgodnosc, val os: Wektor, val kamera: Wektor) {
     val blad get() = stopnie(wynik) - stopnie(prawda)
