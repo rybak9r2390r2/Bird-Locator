@@ -62,5 +62,5 @@ class Odleglosc(val metry: Double, val od: Double, val dod: Double?, val wysokos
     /** Tytuł i zdanie na kartę. */
     fun slowami(): Pair<String, String> =
         if (dod == null) "Daleko, ponad ${(od / 10).toInt() * 10} m" to "Przy tak dalekim ptaku 10 kroków to za mało, żeby policzyć dokładniej."
-        else "Około ${metry.roundToInt()} m stąd" to "Raczej między ${od.roundToInt()} a ${dod.roundToInt()} m, ${if (wysokosc < .75) "przy ziemi" else "ok. ${wysokosc.roundToInt()} m nad ziemią"}."
+        else "Około ${metry.roundToInt()} m stąd" to "Raczej między ${od.roundToInt()} a ${dod.roundToInt()} m, ${if (wysokosc < .75) "przy ziemi" else "ok. ${wysokosc.roundToInt()} m nad ziemią"}, jeśli ptak nie zmienił miejsca."
 }

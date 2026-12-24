@@ -95,7 +95,7 @@ class EkranLista(private val a: MainActivity) : Ekran {
         val wys = (a.resources.displayMetrics.heightPixels * .42).toInt()
         val lupa = ImageButton(a).apply { setImageResource(R.drawable.lupa); contentDescription = "Szukaj ptaka po nazwie"; background = a.klikalne(JASNY, 22); setOnClickListener {
             if (pole.visibility == View.VISIBLE) { a.ukryjKlawiature(); pole.visibility = View.GONE; pole.setText(""); spis.minimumHeight = 0 }
-            else { doGory(); pole.visibility = View.VISIBLE; pole.requestFocus(); a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)!!.showSoftInput(pole, 0) }
+            else { Thread { a.gatunki.przygotuj() }.start(); doGory(); pole.visibility = View.VISIBLE; pole.requestFocus(); a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)!!.showSoftInput(pole, 0) }
         } }
         val dolny = dolny.apply { setBackgroundColor(Color.WHITE); setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(28)) }
         dolny.addView(a.guzik("Szukaj dowolnego głosu", JASNY, 17f) { a.szukaj(null) }, lp(-1, a.dp(56)))

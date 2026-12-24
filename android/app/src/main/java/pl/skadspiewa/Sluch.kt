@@ -155,20 +155,22 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
             when (st?.etap) { Etap.OBROC_NA_BOK -> bok = true; Etap.OBROC_PIONOWO -> bok = false; else -> {} }
             // Ptak siedzi 14 m dalej, na wysokości oczu. Po przejściu w bok widać go w innym kierunku.
             st?.przejscie?.let { ptak = norm(doubleArrayOf(-it.strona * it.metry, 14.0, 0.0)); przodem = atan2(ptak[0], ptak[1]) }
+            // Zdjęcia ekranów potrzebują prawdziwych sekund, bo udawany czas płynie na emulatorze wolniej.
+            val zegar = System.nanoTime() / 1e9
             // Ekrany przejścia i odległości widać raz pionowo, raz na boku.
-            if (c?.idzie == true) { if (idzieOd == 0.0) idzieOd = t; bok = t > idzieOd + 12 }
-            if (st?.odleglosc != null) { if (wynikOd == 0.0) wynikOd = t; bok = t < wynikOd + 12 }
+            if (c?.idzie == true) { if (idzieOd == 0.0) idzieOd = zegar; bok = zegar > idzieOd + 10 }
+            if (st?.odleglosc != null) { if (wynikOd == 0.0) wynikOd = zegar; bok = zegar < wynikOd + 10 }
             if (udawanyPrzelot) {
                 if (st?.etap == Etap.JEST && kolkoOd == 0.0) kolkoOd = t
                 // Kilkanaście sekund po kółku, w przerwie między śpiewami, ptak przelatuje w prawo. Śpiewa raz i milknie na chwilę, żeby było widać strzałkę.
                 val cicho = silnik?.let { it.teraz - it.slychac > 400_000_000L } == true
                 if (kolkoOd > 0 && t > kolkoOd + (if (cicho) 15 else 30)) ptak = PRZELOT
-                if (st?.etap == Etap.PRZENIOSL && ciszaDo == 0.0) ciszaDo = t + 20
-                if (ciszaDo > 0 && t > ciszaDo) przodem = atan2(PRZELOT[0], PRZELOT[1])
+                if (st?.etap == Etap.PRZENIOSL && ciszaDo == 0.0) ciszaDo = zegar + 15
+                if (ciszaDo > 0 && zegar > ciszaDo) przodem = atan2(PRZELOT[0], PRZELOT[1])
             }
             val p = s.poza(Faza.PASKI, bok, t, przodem)
             ustawienie.udawane = p; s.ramka(t, p, false, l, r, ptak); poziom = .6f
-            if (t < ciszaDo) for (i in l.indices) { l[i] *= .001f; r[i] *= .001f }
+            if (zegar < ciszaDo) for (i in l.indices) { l[i] *= .001f; r[i] *= .001f }
             silnik?.ramka(l, r, p, (t * 1e9).toLong() + 1); t += KROK / FS.toDouble()
             Thread.sleep(30)
         }

@@ -68,11 +68,12 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
     /** Napisy obracają się razem z telefonem, choć ekran na stałe jest pionowy. */
     private fun uloz() {
         val w = widok.width; val h = widok.height; if (w == 0) return
-        val pionowo = kat == 0; val m = a.dp(16); val bok = a.dp(if (pionowo) 16 else 40)
+        val pionowo = kat == 0; val m = a.dp(16); val bok = a.dp(if (pionowo) 16 else 24)
         obrot.layoutParams = FrameLayout.LayoutParams(if (pionowo) w else h, if (pionowo) h else w, Gravity.CENTER)
         obrot.rotation = kat.toFloat()
         gora.layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(bok, m, bok, 0) }
-        val szer = if (pionowo) -1 else a.dp(285); val strona = if (!pionowo && zPrawej) Gravity.END else Gravity.START
+        // Szersza karta zasłaniałaby na boku kółko na środku ekranu.
+        val szer = if (pionowo) -1 else a.dp(275); val strona = if (!pionowo && zPrawej) Gravity.END else Gravity.START
         karta.layoutParams = FrameLayout.LayoutParams(szer, -2, Gravity.TOP or strona).apply { setMargins(bok, m + a.dp(56), bok, 0) }
         // Na boku przyciski stoją obok siebie, żeby karta zmieściła się też nad nimi. Nie przeskakują razem z kartą, bo wtedy łatwo nie trafić.
         dol.orientation = if (pionowo) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -134,7 +135,8 @@ class EkranCeluj(private val a: MainActivity, private val g: Gatunek?) : Ekran {
             sz == null -> "Włączam mikrofon" to "To potrwa parę sekund."
             a.sluch.stan == Sluch.Stan.CISZA -> "Mikrofon nic nie słyszy" to "Sprawdź, czy nie jest wyłączony w szybkich ustawieniach telefonu."
             st.odleglosc != null -> st.odleglosc.slowami()
-            m != null -> gdzie(m) to (a.zdjecia.karty[g?.lacina]?.opis?.ifEmpty { null } ?: "Patrz tam, gdzie jest kółko.") + if (naBoku) "" else " Obróć telefon na bok, a zauważę też, gdy odleci."
+            // Pionowo karta jest nad obrazem, więc musi być niska. Jak ptak wygląda, widać wtedy na zdjęciu.
+            m != null -> gdzie(m) to if (naBoku) a.zdjecia.karty[g?.lacina]?.opis?.ifEmpty { null } ?: "Patrz tam, gdzie jest kółko." else "Obróć telefon na bok, a zauważę, gdy odleci."
             e == Etap.PRZENIOSL && st.skad != null -> "${if (g == null) "Głos przeniósł się" else if (g.zenski) "Przeniosła się" else "Przeniósł się"} ${paski.maxBy { odstep(it.najblizej(st.skad), st.skad) }.strona(st.skad)}" to
                 "Skieruj telefon w tę stronę, aż zobaczysz żółty pasek. Jeszcze jeden śpiew dla pewności."
             e == Etap.ROZNE && g == null -> "Głosy z różnych stron" to "Śpiewa kilka ptaków naraz. Wróć i wybierz jednego z listy."

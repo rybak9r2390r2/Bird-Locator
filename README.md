@@ -2,7 +2,7 @@
 
 Rozpoznaje ptaka po głosie i pokazuje, gdzie go szukać.
 
-**Aplikacja na telefon z Androidem** (folder `android`): trzymasz telefon jak do zdjęcia, a śpiew rysuje na obrazie z kamery pasek. Po obróceniu telefonu na bok pojawia się drugi pasek, a na ich przecięciu kółko. Działa bez internetu i GPS. Do pobrania: <https://rybak9r2390r2.github.io/Bird-Locator/apka/>. Szczegóły są w [`android/README.md`](android/README.md).
+**Aplikacja na telefon z Androidem** (folder `android`): trzymasz telefon jak do zdjęcia, a śpiew rysuje na obrazie z kamery pasek. Po obróceniu telefonu na bok pojawia się drugi pasek, a na ich przecięciu kółko. Gdy ptak przeleci, strzałka pokazuje dokąd, a po przejściu 10 kroków w bok widać też odległość w metrach. Działa bez internetu i GPS. Do pobrania: <https://rybak9r2390r2.github.io/Bird-Locator/apka/>. Szczegóły są w [`android/README.md`](android/README.md).
 
 Starsza wersja w przeglądarce (folder `aplikacja`) jest opisana niżej.
 

@@ -69,8 +69,8 @@ adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32 
 krok dotknij 'Znajdź (?:go|ją)' 40
 krok czekaj 'Szukaj dalej' 60; zdjecie 40-kolko
 krok czekaj 'Przeni(?:ósł|osła) się w prawo' 60; zdjecie 41-strzalka
-krok czekaj 'Jest w tym kierunku' 60; zdjecie 42-kierunek
-krok czekaj 'Szukaj dalej' 60; sleep 1; zdjecie 43-nowe-kolko
+# Nowe kółko jest pierwszym, przy którym ptak jest wyżej: przedtem siedział na wysokości oczu.
+krok czekaj 'Wyżej, w gałęziach' 60; sleep 1; zdjecie 42-nowe-kolko
 krok dotknij 'Wróć'; sleep 1
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/przelot.txt
 grep -q 'Etap: JEST' ekrany/przelot.txt || BLEDY=$((BLEDY+1)) ;;
@@ -118,6 +118,10 @@ for s in range(0,len(o),10):
     print(f'PODGLAD{s//10}',' '.join(wybrane[s:s+10]))
     for n in range(0,len(t),4000): print(f'OBRAZ{s//10}:'+t[n:n+4000])
 PY
+# Zacięcie ekranu („nie odpowiada”) to też błąd. Ślad pokazuje, co robił wtedy główny wątek.
+if Z=$(adb shell "grep -l 'Cmd line: $P' /data/anr/*" 2>/dev/null | tr -d '\r' | head -1) && [ -n "$Z" ]; then
+  echo "ZACIĘCIE: $Z"; BLEDY=$((BLEDY+1)); adb shell cat "$Z" | grep -m1 -A40 '"main" prio' || true
+fi
 echo "Błędy: $BLEDY"
 adb shell pidof $P
 ! grep -q FATAL ekrany/*.txt

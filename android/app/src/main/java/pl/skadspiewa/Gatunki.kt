@@ -22,16 +22,22 @@ class Gatunki(tekst: Sequence<String>) {
         return if (g.poprawka == 0.0) v else 1 / (1 + exp(-(ln(v / (1 - v)) + g.poprawka)))
     }
 
+    private class Szukany(val g: Gatunek) { val nazwa = prosto(g.nazwa); val lacina = g.lacina.lowercase() }
+    /** Ptaków jest 10 tysięcy, więc ich nazwy upraszczamy raz, a nie przy każdej wpisanej literze: wtedy ekran by się zacinał. */
+    private val szukane by lazy { lista.filterNotNull().map(::Szukany) }
+    fun przygotuj() { szukane }
+
     fun szukaj(q: String, miejsce: FloatArray?): List<Gatunek> {
         val n = prosto(q.trim())
         if (n.length < 2) return emptyList()
-        return lista.filterNotNull().filter { prosto(it.nazwa).contains(n) || it.lacina.lowercase().contains(n) }
-            .sortedWith(compareByDescending<Gatunek> { (miejsce?.getOrNull(it.id) ?: 0f) > .03f }
-                .thenByDescending { prosto(it.nazwa).startsWith(n) }.thenByDescending { miejsce?.getOrNull(it.id) ?: 0f }.thenBy { it.nazwa.length })
-            .take(30)
+        return szukane.filter { it.nazwa.contains(n) || it.lacina.contains(n) }
+            .sortedWith(compareByDescending<Szukany> { (miejsce?.getOrNull(it.g.id) ?: 0f) > .03f }
+                .thenByDescending { it.nazwa.startsWith(n) }.thenByDescending { miejsce?.getOrNull(it.g.id) ?: 0f }.thenBy { it.nazwa.length })
+            .take(30).map { it.g }
     }
 
-    companion object {
-        fun prosto(s: String) = java.text.Normalizer.normalize(s.lowercase().replace('ł', 'l'), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
+    private companion object {
+        val ZNAKI = Regex("\\p{M}")
+        fun prosto(s: String) = java.text.Normalizer.normalize(s.lowercase().replace('ł', 'l'), java.text.Normalizer.Form.NFD).replace(ZNAKI, "")
     }
 }

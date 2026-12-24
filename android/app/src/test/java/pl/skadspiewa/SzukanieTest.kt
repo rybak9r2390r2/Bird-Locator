@@ -111,8 +111,8 @@ class SzukanieTest {
     }
 
     @Test fun slowa() {
-        assertEquals("Około 16 m stąd" to "Raczej między 12 a 20 m, ok. 6 m nad ziemią.", Odleglosc(15.65, 12.4, 19.8, 5.7).slowami())
-        assertEquals("Raczej między 4 a 6 m, przy ziemi.", Odleglosc(5.0, 4.1, 6.2, .4).slowami().second)
+        assertEquals("Około 16 m stąd" to "Raczej między 12 a 20 m, ok. 6 m nad ziemią, jeśli ptak nie zmienił miejsca.", Odleglosc(15.65, 12.4, 19.8, 5.7).slowami())
+        assertEquals("Raczej między 4 a 6 m, przy ziemi, jeśli ptak nie zmienił miejsca.", Odleglosc(5.0, 4.1, 6.2, .4).slowami().second)
         assertEquals("Daleko, ponad 30 m", Odleglosc(62.0, 38.8, null, 9.0).slowami().first)
     }
 }
