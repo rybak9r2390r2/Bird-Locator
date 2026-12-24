@@ -15,8 +15,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Co narysować na obrazie z kamery: grube paski (wszystkie śpiewy razem), cienkie (pojedyncze) i kółko. */
-class Rysunek(val grube: List<Pasek>, val cienkie: List<Pasek> = emptyList(), val kolko: Wektor? = null, val wyrazny: Boolean = false)
+/** Co narysować na obrazie z kamery: grube paski (wszystkie śpiewy razem), cienkie (pojedyncze), kółko i znak w miejscu, którego dotknął użytkownik. */
+class Rysunek(val grube: List<Pasek>, val cienkie: List<Pasek> = emptyList(), val kolko: Wektor? = null, val wyrazny: Boolean = false, val znak: Wektor? = null)
 
 class Nakladka(
     context: Context, private val co: () -> Rysunek?, private val poza: () -> Poza?, private val ognisko: () -> Float,
@@ -28,22 +28,26 @@ class Nakladka(
     private val bialy = kreska(Color.WHITE, 6f)
     private val ciemny = kreska(CIEMNY, 12f)
     private val srodek = Paint().apply { color = Color.argb(50, 255, 255, 255) }
-    private val pelny = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ZOLTY }
+    private val pelny = Paint(Paint.ANTI_ALIAS_FLAG)
     private val f get() = ognisko().let { if (it > 0) it else height * .75f }
 
     override fun onDraw(c: Canvas) {
         val p = poza() ?: return; val r = co() ?: return
         zolty.strokeWidth = f * .025f; zolty.strokeCap = Paint.Cap.BUTT
         r.cienkie.forEachIndexed { i, b -> zolty.alpha = 80 + 120 * (i + 1) / r.cienkie.size; pasek(c, p, b) }
-        zolty.strokeWidth = f * .14f // ok. 8 stopni, tyle co pole widzenia lornetki
+        zolty.strokeWidth = f * SZEROKOSC_PASKA.toFloat()
         zolty.alpha = if (r.wyrazny) 90 else 158
         for (b in r.grube) pasek(c, p, b)
-        val k = r.kolko ?: return
-        val q = punkt(p, k); val m = 34 * gest
+        r.kolko?.let { kolko(c, p, it, r.wyrazny) }
+        r.znak?.let { z -> punkt(p, z)?.let { (x, y) -> for ((promien, kolor) in ZNAK) { pelny.color = kolor; c.drawCircle(x, y, promien * gest, pelny) } } }
+    }
+
+    private fun kolko(c: Canvas, p: Poza, k: Wektor, wyrazne: Boolean) {
+        val q = punkt(p, k); val m = 34 * gest; val r = f * PROMIEN_KOLKA.toFloat()
         if (q != null && q.first in m..width - m && q.second in m..height - m) {
-            c.drawCircle(q.first, q.second, f * .1f, srodek)
-            c.drawCircle(q.first, q.second, f * .1f, ciemny); c.drawCircle(q.first, q.second, f * .1f, bialy)
-        } else if (r.wyrazny) strzalka(c, p.naTelefon(k))
+            c.drawCircle(q.first, q.second, r, srodek)
+            c.drawCircle(q.first, q.second, r, ciemny); c.drawCircle(q.first, q.second, r, bialy)
+        } else if (wyrazne) strzalka(c, p.naTelefon(k))
     }
 
     /** Gdy ptak jest poza ekranem, strzałka przy brzegu pokazuje, w którą stronę przesunąć telefon. */
@@ -51,7 +55,7 @@ class Nakladka(
         val kat = atan2(-d[1], d[0]); val x = cos(kat); val y = sin(kat)
         val s = minOf((width / 2 - 56 * gest) / maxOf(abs(x), 1e-6), (height / 2 - 150 * gest) / maxOf(abs(y), 1e-6))
         c.save(); c.translate((width / 2 + x * s).toFloat(), (height / 2 + y * s).toFloat()); c.rotate(Math.toDegrees(kat).toFloat())
-        c.drawCircle(0f, 0f, 38 * gest, pelny)
+        pelny.color = ZOLTY; c.drawCircle(0f, 0f, 38 * gest, pelny)
         val a = 14 * gest; val g = Path().apply { moveTo(-a, 0f); lineTo(a, 0f); moveTo(a * .1f, -a * .85f); lineTo(a, 0f); lineTo(a * .1f, a * .85f) }
         ciemny.strokeWidth = 6 * gest; c.drawPath(g, ciemny); ciemny.strokeWidth = 12 * gest
         c.restore()
@@ -94,4 +98,6 @@ class Nakladka(
         }
         return true
     }
+
+    companion object { private val ZNAK = listOf(16f to CIEMNY, 12f to Color.WHITE, 8f to POMARANCZ) }
 }

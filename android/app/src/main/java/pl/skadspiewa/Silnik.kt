@@ -139,9 +139,9 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
         synchronized(this) {
             if (cel !== c) return
             if (waga < .15) c.odrzucone++ else c.szukanie.dodaj(Slad(k.zg, k.os, k.kamera, k.czas, waga))
-            val s = c.szukanie
+            val s = c.szukanie.stan
             c.dziennik += String.format(Locale.US, "%s%.0f/%.0f %s%s", if (waga < .15) "-" else "+", stopnie(k.os[2]), stopnie(k.kamera[2]), k.zg.szczyty(c.mikrofony.kierunek!!), opis) +
-                if (waga < .15) "" else String.format(Locale.US, " =%s %.2f", s.etap, s.pewnosc)
+                if (waga < .15) "" else String.format(Locale.US, " =%s %.2f %d+%d", s.etap, s.pewnosc, s.pion.size, s.bok.size)
             if (c.dziennik.size > 60) c.dziennik.removeFirst()
         }
     }

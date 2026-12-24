@@ -9,9 +9,10 @@ import kotlin.math.sin
 
 /**
  * Udawany telefon i udawany ptak metr przed nim. Obracając telefon, ręka przesuwa go po łuku o promieniu [reka].
+ * Gdy podany jest kierunek [drugi], co drugi śpiew należy do drugiego takiego ptaka.
  * Do testów i do sprawdzania ekranów na emulatorze.
  */
-class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 2e-5, private val echo: Double = .35, ziarno: Long = 1, private val reka: Double = .3, private val nagranie: FloatArray? = null) {
+class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 2e-5, private val echo: Double = .35, ziarno: Long = 1, private val reka: Double = .3, private val nagranie: FloatArray? = null, private val drugi: Wektor? = null) {
     private val los = Random(ziarno)
     private val odbicia = List(6) {
         Triple(norm(doubleArrayOf(los.nextGaussian(), los.nextGaussian(), los.nextGaussian())), .003 + .02 * los.nextDouble(), echo * (.4 + .6 * los.nextDouble()) * if (los.nextBoolean()) 1 else -1)
@@ -26,7 +27,7 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
             // Wygładzona interpolacja przez cztery próbki.
             return x(0) + .5 * q * (x(1) - x(-1) + q * (2 * x(-1) - 5 * x(0) + 4 * x(1) - x(2) + q * (3 * (x(0) - x(1)) + x(2) - x(-1))))
         }
-        val w = t % 2.2
+        val w = t % CO_ILE
         if (w > 1.4) return 0.0
         val nr = (w / .14).toInt(); val q = w - nr * .14
         if (q > .11) return 0.0
@@ -53,8 +54,9 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
         val wprost = norm(doubleArrayOf(-reka * k[0], 1 - reka * (k[1] - 1), -reka * k[2]))
         for (i in l.indices) {
             val t = t0 + i / FS.toDouble()
+            val skad = if (drugi != null && (t / CO_ILE).toInt() % 2 == 1) drugi else wprost
             fun mik(znak: Double, op: Double): Double {
-                var s = ptak(t - op + znak * d * iloczyn(a, wprost))
+                var s = ptak(t - op + znak * d * iloczyn(a, skad))
                 for ((u, o, g) in odbicia) s += g * ptak(t - op - o + znak * d * iloczyn(a, u))
                 return s
             }
@@ -63,4 +65,6 @@ class Symulacja(private val rozstaw: Double = .145, private val przes: Double = 
             r[i] = if (kopia) (x * .8).toFloat() else (mik(-1.0, przes) + .0008 * los.nextGaussian()).toFloat()
         }
     }
+
+    companion object { private const val CO_ILE = 2.2 }
 }

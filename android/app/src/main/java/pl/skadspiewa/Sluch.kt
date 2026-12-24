@@ -146,9 +146,12 @@ class Sluch(private val c: Context, private val pamiec: Pamiec, val gatunki: Gat
         val s = Symulacja(rozstaw = .143, przes = 0.0, reka = 0.0, nagranie = x); val l = FloatArray(OKNO); val r = FloatArray(OKNO); var t = 0.0
         wejscie = Wejscie("udawane").apply { ustaw(doubleArrayOf(0.0, .143, 0.0)); kierunek = Kierunek(.143, 0.0) }
         val moj = bieg + 1 // numer nadany zaraz po starcie
+        var bok = false; var cel: Silnik.Cel? = null
         while (dziala && bieg <= moj) {
-            val sz = silnik?.cel?.szukanie
-            val p = s.poza(Faza.PASKI, sz != null && sz.etap != Etap.CZEKAM, t)
+            // Udawany użytkownik zaczyna pionowo i obraca telefon, gdy aplikacja o to prosi.
+            val c = silnik?.cel; if (c !== cel) { cel = c; bok = false }
+            when (c?.szukanie?.stan?.etap) { Etap.OBROC_NA_BOK -> bok = true; Etap.OBROC_PIONOWO -> bok = false; else -> {} }
+            val p = s.poza(Faza.PASKI, bok, t)
             ustawienie.udawane = p; s.ramka(t, p, false, l, r); poziom = .6f
             silnik?.ramka(l, r, p, (t * 1e9).toLong() + 1); t += KROK / FS.toDouble()
             Thread.sleep(30)

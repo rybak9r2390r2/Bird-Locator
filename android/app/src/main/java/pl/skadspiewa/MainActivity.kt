@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         val brak = brakKierunku()
         if (brak != null) return tekstowy(brak.first, listOf(brak.second), *brak.third, "Wróć" to ::lista)
         if (!udawane && !ma(Manifest.permission.CAMERA)) { cel = g; czekaNaKamere = true; requestPermissions(arrayOf(Manifest.permission.CAMERA), KAMERA); return }
-        pokaz(EkranCeluj(this, g), ::lista)
+        val e = EkranCeluj(this, g); pokaz(e, e::wroc)
     }
     fun moje(nowy: Znaleziony? = null) = pokaz(EkranMoje(this, nowy), ::lista)
     fun ustawienia() = pokaz(EkranUstawienia(this), ::lista)
@@ -223,13 +223,20 @@ class EkranMoje(private val a: MainActivity, nowy: Znaleziony?) : Ekran {
     private fun wypelnij() {
         spis.removeAllViews()
         val l = a.pamiec.znalezione()
+        val c = celnosc(l)
+        if (c.isNotEmpty()) spis.addView(a.pion(a.naglowek("Jak trafia kółko", 22f)).apply {
+            background = a.tlo(JASNY, 18); setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
+            for (w in c) addView(a.tekst(w, 17f), lp(-1, -2, a.dp(6)))
+            addView(a.tekst("Pięść wyciągniętej ręki to ok. 10°.", 15f, kolor = SZARY), lp(-1, -2, a.dp(8)))
+        }, lp(-1, -2, a.dp(12)).apply { bottomMargin = a.dp(8) })
         if (l.isEmpty()) spis.addView(a.tekst("Jeszcze nic tu nie ma. Gdy zobaczysz ptaka, naciśnij „Widzę go!”.", 17f), lp(-1, -2, a.dp(14)))
         for (z in l) {
             val g = a.gatunki.zLaciny(z.lacina)
             val o = android.widget.ImageView(a).apply { clipToOutline = true; outlineProvider = zaokraglenie(a.dp(14)) }
             a.zdjecia.pokaz(o, g, true)
-            val c = Instant.ofEpochMilli(z.czas).atZone(ZoneId.systemDefault())
-            val opis = a.pion(a.tekst(z.nazwa, 18f, true), a.tekst("${data(c.toLocalDate())}, ${c.hour}:${"%02d".format(c.minute)}", 15f, kolor = SZARY))
+            val d = Instant.ofEpochMilli(z.czas).atZone(ZoneId.systemDefault())
+            val opis = a.pion(a.tekst(z.nazwa, 18f, true), a.tekst("${data(d.toLocalDate())}, ${d.hour}:${"%02d".format(d.minute)}", 15f, kolor = SZARY))
+            if (z.pomylka != null) opis.addView(a.tekst("${if (z.wskazowka == Wskazowka.KOLKO) "Kółko" else "Pasek"}: ${slownie(z.pomylka)} od ptaka", 15f, kolor = SZARY))
             val w = a.poziom().apply { minimumHeight = a.dp(80); isClickable = true; background = a.klikalne(Color.WHITE, 12); setOnClickListener { menu(z) } }
             w.addView(o, lp(a.dp(72), a.dp(60))); w.addView(opis, lp(0, -2, waga = 1f, lewo = a.dp(14)))
             spis.addView(w); spis.addView(View(a).apply { setBackgroundColor(LINIA) }, lp(-1, a.dp(1)))
@@ -286,8 +293,8 @@ class EkranUstawienia(private val a: MainActivity) : Ekran {
         }
         k.addView(a.tekst(stan, 17f), lp(-1, -2, a.dp(8)))
         k.addView(a.guzik("Sprawdź mikrofony", JASNY, 17f) { a.sprawdzMikrofony() }, lp(-1, a.dp(56), a.dp(12)))
-        k.addView(a.guzik("Skopiuj raport z ostatniego szukania", JASNY, 17f) { a.kopiuj("Raport", a.pamiec.raport.ifEmpty { "Jeszcze nic nie szukano. Słuch: ${a.sluch.opis}" }) }, lp(-1, a.dp(56), a.dp(10)))
-        k.addView(a.tekst("Raport ma model telefonu i liczby z szukania. Nie ma w nim nagrań ani Twojego położenia.", 15f, kolor = SZARY), lp(-1, -2, a.dp(8)))
+        k.addView(a.guzik("Skopiuj raport z ostatniego szukania", JASNY, 17f) { a.kopiuj("Raport", a.pamiec.raport.ifEmpty { "Jeszcze nic nie szukano. Słuch: ${a.sluch.opis}" } + "\nZNALEZIONE PTAKI" + spisPomylek(a.pamiec.znalezione())) }, lp(-1, a.dp(56), a.dp(10)))
+        k.addView(a.tekst("Raport ma model telefonu, liczby z szukania i pomyłki przy znalezionych ptakach. Nie ma w nim nagrań ani Twojego położenia.", 15f, kolor = SZARY), lp(-1, -2, a.dp(8)))
         k.addView(a.guzik("Zdjęcia i źródła", JASNY, 17f) { a.pokaz(EkranZrodla(a), a::ustawienia) }, lp(-1, a.dp(56), a.dp(22)))
         widok = ScrollView(a).apply { setBackgroundColor(Color.WHITE); addView(k) }
     }

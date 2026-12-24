@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Ptak, którego użytkownik zobaczył. */
-class Znaleziony(val lacina: String, val nazwa: String, val czas: Long, val szer: Double?, val dlug: Double?)
+/** Ptak, którego użytkownik zobaczył. [pomylka] to stopnie między ptakiem a [wskazowka]; oba puste w zapisach z wersji 1. */
+class Znaleziony(val lacina: String, val nazwa: String, val czas: Long, val szer: Double?, val dlug: Double?, val wskazowka: Wskazowka? = null, val pomylka: Double? = null)
 
 /** Wszystko, co aplikacja zapamiętuje. Zostaje tylko w telefonie. */
 class Pamiec(c: Context) {
@@ -28,11 +28,15 @@ class Pamiec(c: Context) {
 
     fun znalezione(): List<Znaleziony> = runCatching {
         val a = JSONArray(p.getString("znalezione", "[]"))
-        List(a.length()) { val o = a.getJSONObject(it); Znaleziony(o.getString("l"), o.getString("n"), o.getLong("t"), o.optDouble("x").takeIf { d -> !d.isNaN() }, o.optDouble("y").takeIf { d -> !d.isNaN() }) }
+        List(a.length()) {
+            val o = a.getJSONObject(it); fun liczba(k: String) = o.optDouble(k).takeIf { d -> !d.isNaN() }
+            Znaleziony(o.getString("l"), o.getString("n"), o.getLong("t"), liczba("x"), liczba("y"), Wskazowka.entries.firstOrNull { w -> w.znak == o.optString("w") }, liczba("p"))
+        }
     }.getOrDefault(emptyList())
 
     private fun zapisz(l: List<Znaleziony>) = p.edit().putString("znalezione", JSONArray(l.map { z ->
-        JSONObject().put("l", z.lacina).put("n", z.nazwa).put("t", z.czas).apply { if (z.szer != null && z.dlug != null) { put("x", z.szer); put("y", z.dlug) } }
+        // Pustych wartości JSONObject nie zapisuje.
+        JSONObject().put("l", z.lacina).put("n", z.nazwa).put("t", z.czas).put("x", z.szer).put("y", z.dlug).put("w", z.wskazowka?.znak).put("p", z.pomylka)
     }).toString()).apply()
 
     fun dodaj(z: Znaleziony) = zapisz(listOf(z) + znalezione())

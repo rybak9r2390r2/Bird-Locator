@@ -24,27 +24,35 @@ adb root; sleep 2; adb wait-for-device
 adb install "$1"; adb push "$2" /data/local/tmp/ptak.f32; adb shell chmod 644 /data/local/tmp/ptak.f32
 P=pl.skadspiewa.app; A=$P/pl.skadspiewa
 zdjecie() { adb exec-out screencap -p > "ekrany/$1.png"; }
-dotknij() { # dotyka widoku o podanym napisie lub opisie (wyrażenie regularne); próbuje do [2] razy
-  for _ in $(seq "${2:-5}"); do
-    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
-    if XY=$(adb shell cat /sdcard/u.xml | python3 -c 'import re,sys
+gdzie() { # środek widoku o podanym napisie lub opisie (wyrażenie regularne)
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/u.xml | python3 -c 'import re,sys
 m=re.search("(?:text|content-desc)=\"(?:%s)\"[^>]*bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\""%sys.argv[1],sys.stdin.read())
 if not m: sys.exit(1)
-a=list(map(int,m.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$1"); then adb shell input tap $XY; echo "dotknięto: $1"; return 0; fi
-    sleep 1
-  done
-  echo "NIE MA: $1"; zdjecie "blad-$(ls ekrany | wc -l)"; return 1
+a=list(map(int,m.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$1"
+}
+nie_ma() { echo "NIE MA: $1"; zdjecie "blad-$(ls ekrany | wc -l)"; return 1; }
+czekaj() { # czeka, aż pojawi się napis; próbuje do [2] razy
+  for _ in $(seq "${2:-5}"); do if gdzie "$1" >/dev/null; then echo "widać: $1"; return 0; fi; sleep 1; done; nie_ma "$1"
+}
+dotknij() { # dotyka widoku o podanym napisie; próbuje do [2] razy
+  for _ in $(seq "${2:-5}"); do if XY=$(gdzie "$1"); then adb shell input tap $XY; echo "dotknięto: $1"; return 0; fi; sleep 1; done; nie_ma "$1"
 }
 BLEDY=0; krok() { "$@" || BLEDY=$((BLEDY+1)); }
 
 case $CZESC in
-lista) # Nagranie z lasu: lista, szukanie, znaleziony ptak, ustawienia.
+lista) # Nagranie z lasu: lista, szukanie, zaznaczenie znalezionego ptaka, ustawienia.
 adb logcat -c
 adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32
 sleep 1; zdjecie 01-pusto; sleep 22; zdjecie 02-lista
 krok dotknij 'Znajdź (?:go|ją)' 20
+krok czekaj 'Widzę (?:go|ją)!' 3 # jest od początku, zanim pojawi się kółko
 for i in $(seq -w 1 16); do sleep 2; zdjecie "c$i"; done
-krok dotknij 'Widzę (?:go|ją)!' 25; sleep 2; zdjecie 10-znaleziony
+krok czekaj 'Szukaj dalej' 30 # ten przycisk przychodzi razem z kółkiem
+krok dotknij 'Widzę (?:go|ją)!'; krok czekaj 'Dotknij ptaka na obrazie'; zdjecie 08-dotknij
+# Udawany ptak jest na wprost, a udawany telefon kołysze się o 7 stopni, więc środek ekranu jest blisko ptaka.
+adb shell input tap 540 1200; krok czekaj 'Ptak był w kółku|Kółko było obok'; zdjecie 09-pomylka
+krok dotknij 'Zapisz'; sleep 2; zdjecie 10-znaleziony
 krok dotknij 'Słuchaj dalej'; sleep 6; zdjecie 11-lista
 adb shell input swipe 500 1900 500 500 300; sleep 1; zdjecie 12-okolica
 krok dotknij 'Szukaj ptaka po nazwie'; sleep 1; adb shell input text sikora; sleep 2; zdjecie 13-szukaj
@@ -53,7 +61,8 @@ krok dotknij 'Moje ptaki'; sleep 1; zdjecie 14-moje; adb shell input keyevent BA
 krok dotknij 'Ustawienia'; sleep 1; zdjecie 15-ustawienia
 adb shell input swipe 500 1900 500 500 300; sleep 1; krok dotknij 'Zdjęcia i źródła'; sleep 1; zdjecie 16-zrodla
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/lista.txt
-grep -q 'Etap: JEST' ekrany/lista.txt || BLEDY=$((BLEDY+1)) ;;
+grep -q 'Etap: JEST' ekrany/lista.txt || BLEDY=$((BLEDY+1))
+grep -q 'Pomyłka w stopniach: kółko [0-9]' ekrany/lista.txt || BLEDY=$((BLEDY+1)) ;;
 mikrofony) # Sprawdzenie mikrofonów na udawanym telefonie.
 adb shell am start -W -n $A.SprawdzenieActivity --ez udawany true; sleep 2; krok dotknij Zaczynam
 for i in $(seq 50); do sleep 2; [ "$i" = 12 ] && zdjecie 20-mikrofony; adb logcat -d -s proba:I | grep -q 'Wynik:' && break; done
@@ -66,6 +75,9 @@ adb shell am start -W -n $A.MainActivity; sleep 2; zdjecie 30-powitanie
 krok dotknij 'Zacznij słuchać'; sleep 2; krok dotknij 'While using the app'; sleep 8; zdjecie 31-slucham
 krok dotknij 'Szukaj dowolnego głosu'; sleep 2; dotknij 'While using the app' 2 || true; sleep 8; zdjecie 32-kamera
 adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $A.MainActivity; sleep 6; zdjecie 33-powrot
+# Dopóki nic nie było słychać, „Widzę ptaka!” zapisuje od razu; gdyby emulator coś usłyszał, najpierw jest zaznaczanie.
+krok dotknij 'Widzę ptaka!'; sleep 1; if gdzie 'Zapisz bez zaznaczania' >/dev/null; then krok dotknij 'Zapisz bez zaznaczania'; fi
+krok czekaj 'Nieznany ptak: znaleziony!'; zdjecie 34-od-razu
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/prawdziwy.txt ;;
 esac
 # Podgląd zdjęć prosto w dzienniku, bo nie zawsze da się pobrać plik.
