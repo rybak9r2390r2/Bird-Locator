@@ -54,12 +54,13 @@ krok dotknij 'Widzę (?:go|ją)!'; krok czekaj 'Dotknij ptaka na obrazie'; zdjec
 adb shell input tap 540 1200; krok czekaj 'Ptak był w kółku|Kółko było obok'; zdjecie 09-pomylka
 krok dotknij 'Zapisz'; sleep 2; zdjecie 10-znaleziony
 krok dotknij 'Słuchaj dalej'; sleep 6; zdjecie 11-lista
-adb shell input swipe 500 1900 500 500 300; sleep 1; zdjecie 12-okolica
+# Powoli, bo rozpędzona lista potrafi przewinąć lupę poza ekran.
+adb shell input swipe 500 1900 500 900 1500; sleep 1; zdjecie 12-okolica
 krok dotknij 'Szukaj ptaka po nazwie'; sleep 1; adb shell input text sikora; sleep 2; zdjecie 13-szukaj
 adb shell input keyevent BACK; sleep 1; adb shell input swipe 500 700 500 2000 300; sleep 1
 krok dotknij 'Moje ptaki'; sleep 1; zdjecie 14-moje; adb shell input keyevent BACK; sleep 1
 krok dotknij 'Ustawienia'; sleep 1; zdjecie 15-ustawienia
-adb shell input swipe 500 1900 500 500 300; sleep 1; krok dotknij 'Zdjęcia i źródła'; sleep 1; zdjecie 16-zrodla
+for _ in 1 2; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; krok dotknij 'Zdjęcia i źródła'; sleep 1; zdjecie 16-zrodla
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/lista.txt
 grep -q 'Etap: JEST' ekrany/lista.txt || BLEDY=$((BLEDY+1))
 grep -q 'Pomyłka w stopniach: kółko [0-9]' ekrany/lista.txt || BLEDY=$((BLEDY+1)) ;;
