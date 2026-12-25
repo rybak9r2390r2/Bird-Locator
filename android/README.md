@@ -42,6 +42,12 @@ Ptak musi w tym czasie zostać na miejscu. Gdy przeleci w trakcie przejścia, ap
 
 **W prawdziwym lesie jeszcze tego nie sprawdzono.** Mikrofony sprawdzono na jednym telefonie (OnePlus CPH2465) w pokoju, z ok. 1 m. Dlatego aplikacja sprawdza się sama: po „Widzę go!” trzeba dotknąć ptaka na obrazie, a ona liczy, o ile stopni kółko albo pasek był obok. Wyniki są w „Moje ptaki” i w raporcie w ustawieniach. Dotknięcie palcem też nie jest dokładne, szacunkowo do 2–3°.
 
+## Nowa wersja
+
+Po otwarciu (najwyżej co 10 minut) aplikacja czyta ze strony plik `apka/wersja.txt`, w którym jest tylko numer najnowszej wersji. Gdy jest wyższy od jej własnego, na liście ptaków pojawia się kartka „Jest nowa wersja aplikacji” z przyciskiem, który otwiera stronę z plikiem. Pobranie i instalację zatwierdza użytkownik. Bez internetu nic się nie zmienia. Wersje 1–3 tego nie miały, więc trzeba je raz zaktualizować ręcznie.
+
+Wydając nową wersję, podnieś `versionCode` i `versionName` w `app/build.gradle.kts` i dopisz „Nowe w wersji …” w `aplikacja/public/apka/index.html`. `wersja.txt` powstaje przy budowaniu z gotowego pliku aplikacji.
+
 ## Pliki
 
 - `Dzwiek.kt` – porównanie dwóch mikrofonów
@@ -52,6 +58,7 @@ Ptak musi w tym czasie zostać na miejscu. Gdy przeleci w trakcie przejścia, ap
 - `Model.kt`, `Gatunki.kt` – modele BirdNET i lista gatunków
 - `Sluch.kt`, `Mikrofon.kt`, `Kamera.kt` – mikrofon, ustawienie telefonu, kamera
 - `Okolica.kt` – położenie, eBird i ptaki typowe dla miejsca i pory roku
+- `Wydanie.kt` – sprawdza na stronie, czy jest nowsza wersja
 - `Ekran*.kt`, `MainActivity.kt`, `Nakladka.kt`, `Szkic.kt`, `Wyglad.kt` – ekrany
 - `SprawdzenieActivity.kt`, `Proba.kt` – „Sprawdź mikrofony” w ustawieniach
 - `Symulacja.kt` – udawany telefon i ptak, do testów

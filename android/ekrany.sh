@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sprawdza całą aplikację na emulatorze i robi zdjęcia ekranów. Użycie: ekrany.sh część plik-x86_64.apk nagranie.f32
-# Części (lista, przelot, odleglosc, mikrofony, prawdziwy) są niezależne i na GitHubie idą obok siebie.
+# Części (lista, przelot, odleglosc, mikrofony, prawdziwy, wersja) są niezależne i na GitHubie idą obok siebie.
 # Nagranie: 48 kHz, jeden kanał, liczby 32-bitowe; aplikacja słyszy je tak, jakby dochodziło z jednego miejsca.
 set -eu
 CZESC=$1; shift
@@ -103,6 +103,28 @@ adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $A.MainActivity
 krok dotknij 'Widzę ptaka!'; sleep 1; if gdzie 'Zapisz bez zaznaczania' >/dev/null; then krok dotknij 'Zapisz bez zaznaczania'; fi
 krok czekaj 'Nieznany ptak: znaleziony!'; zdjecie 34-od-razu
 adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/prawdziwy.txt ;;
+wersja) # Na stronie jest nowsza wersja, potem ta sama, potem prawdziwa strona, a na końcu brak internetu.
+W=/data/local/tmp/wersja.txt; MOJA=$(cat "$(dirname "$1")/wersja.txt"); STRONA=https://rybak9r2390r2.github.io/Bird-Locator/apka
+otworz() { adb shell am force-stop $P; adb shell am start -W -n $A.MainActivity --es nagranie /data/local/tmp/ptak.f32 "$@"; }
+ustawienia() { # co ustawienia mówią o wersji: [1] zdanie, [2] nazwa zdjęcia
+  krok dotknij Ustawienia; sleep 1; for _ in 1 2 3; do adb shell input swipe 500 1900 500 400 300; sleep 1; done
+  krok czekaj "$1" 25; zdjecie "$2"; adb shell input keyevent BACK; sleep 1
+}
+adb shell wm density 480; adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"; sleep 3; adb logcat -c
+adb shell "echo $((MOJA+1)) > $W; chmod 644 $W"; otworz --es wersja file://$W
+krok czekaj 'Jest nowa wersja aplikacji' 20; zdjecie 60-jest-nowa
+ustawienia "Masz wersję $MOJA\. Na stronie jest już nowsza\." 61-ustawienia-nowsza
+krok dotknij Pobierz; sleep 15; zdjecie 62-przegladarka
+adb logcat -d -s ActivityTaskManager:I | grep 'act=android.intent.action.VIEW dat=https://rybak9r2390r2.github.io/' || krok nie_ma 'otwarta strona'
+adb shell "echo $MOJA > $W"; otworz --es wersja file://$W; krok czekaj 'Znajdź (?:go|ją)' 40
+if gdzie 'Jest nowa wersja aplikacji'; then echo 'Niepotrzebna kartka'; BLEDY=$((BLEDY+1)); fi; zdjecie 63-bez-kartki
+ustawienia "Masz wersję $MOJA\. To najnowsza\." 64-ustawienia-najnowsza
+# Co aplikacja powinna powiedzieć o prawdziwej stronie, zależy od tego, co na niej teraz jest.
+if N=$(curl -fsS "$STRONA/wersja.txt"); then if [ "$N" -gt "$MOJA" ]; then TAK='Na stronie jest już nowsza'; else TAK='To najnowsza'; fi; else TAK='Nie udało się sprawdzić.*'; fi
+echo "Prawdziwa strona: ${N:-brak numeru}"; otworz; ustawienia "Masz wersję $MOJA\. $TAK\." 65-prawdziwa-strona
+adb shell svc wifi disable; adb shell svc data disable; sleep 3; otworz; krok czekaj 'Znajdź (?:go|ją)' 40; zdjecie 66-bez-internetu
+ustawienia "Masz wersję $MOJA\. Nie udało się sprawdzić, czy jest nowsza\. Potrzebny jest internet\." 67-ustawienia-bez-internetu
+adb logcat -d -s skad:I AndroidRuntime:E | tee ekrany/wersja.txt ;;
 esac
 # Podgląd zdjęć prosto w dzienniku, bo nie zawsze da się pobrać plik.
 pip install -q pillow; python3 - <<'PY'

@@ -42,6 +42,11 @@ class EkranLista(private val a: MainActivity) : Ekran {
     private val pelny = a.pion()
     private val kafle = List(6) { Kafel() }
     private val rzedy = List(3) { i -> a.poziom().apply { addView(kafle[2 * i].w, lp(0, a.dp(124), waga = 1f)); addView(kafle[2 * i + 1].w, lp(0, a.dp(124), waga = 1f)) } }
+    private val nowaWersja = a.poziom().apply {
+        background = a.tlo(ZIELONY, 18); setPadding(a.dp(18), a.dp(14), a.dp(14), a.dp(14)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        addView(a.pion(a.naglowek("Jest nowa wersja aplikacji", 20f)).apply { addView(a.tekst("Najlepiej pobrać ją przez Wi-Fi.", 15f), lp(-1, -2, a.dp(4))) }, lp(0, -2, waga = 1f))
+        addView(a.guzik("Pobierz", CIEMNY, 16f, 24) { a.otworzStrone() }, lp(-2, a.dp(48), lewo = a.dp(12)))
+    }
     private val okolicaTytul = a.naglowek("", 21f)
     private val okolicaOpis = a.tekst("", 15f, kolor = SZARY)
     private val zgoda = a.guzik("Pokaż ptaki z mojej okolicy", ZOLTY, 17f) { a.zapytajOMiejsce() }
@@ -99,6 +104,8 @@ class EkranLista(private val a: MainActivity) : Ekran {
         } }
         val dolny = dolny.apply { setBackgroundColor(Color.WHITE); setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(28)) }
         dolny.addView(a.guzik("Szukaj dowolnego głosu", JASNY, 17f) { a.szukaj(null) }, lp(-1, a.dp(56)))
+        // Pod tym przyciskiem, a nie nad nim, bo odpowiedź ze strony przychodzi po chwili i nic nie może uciec spod palca.
+        dolny.addView(nowaWersja, lp(-1, -2, a.dp(14)))
         nag.addView(okolicaTytul, lp(0, -2, waga = 1f)); nag.addView(lupa, lp(a.dp(48), a.dp(44)))
         dolny.addView(nag, lp(-1, -2, a.dp(18))); dolny.addView(okolicaOpis); dolny.addView(pole, lp(-1, a.dp(48), a.dp(10)))
         dolny.addView(zgoda, lp(-1, a.dp(56), a.dp(12))); dolny.addView(spis, lp(-1, -2, a.dp(6)))
@@ -146,6 +153,7 @@ class EkranLista(private val a: MainActivity) : Ekran {
         kafle.forEachIndexed { i, k -> val x = inne.getOrNull(i); k.pokaz(x, kolory[i], if (x == null) "" else if (x in spiewaja) "Śpiewa teraz" else ileTemu(x, t)) }
         rzedy.forEachIndexed { i, r -> (if (inne.size > 2 * i) View.VISIBLE else View.GONE).let { if (r.visibility != it) r.visibility = it } }
         (if (a.okolica.zgoda) View.GONE else View.VISIBLE).let { if (zgoda.visibility != it) zgoda.visibility = it }
+        (if (a.wydanie.jestNowsze) View.VISIBLE else View.GONE).let { if (nowaWersja.visibility != it) nowaWersja.visibility = it }
         if (wersja != a.okolica.wersja) { wersja = a.okolica.wersja; wypelnij() }
         // Model wczytuje się parę sekund, więc przy pierwszym uruchomieniu lista przychodzi później.
         else if (!czeka && a.okolica.lista.isEmpty() && a.sluch.prawdopodobne != null) { czeka = true; a.odswiezOkolice() }

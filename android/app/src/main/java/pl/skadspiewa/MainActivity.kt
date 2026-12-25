@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     lateinit var okolica: Okolica; private set
     lateinit var ustawienie: Ustawienie; private set
     lateinit var sluch: Sluch; private set
+    lateinit var wydanie: Wydanie; private set
     val wTle = Executors.newSingleThreadExecutor()!!
 
     private lateinit var korzen: FrameLayout
@@ -50,8 +51,10 @@ class MainActivity : Activity() {
     private var powrot: (() -> Unit)? = null
     private var widoczna = false
 
-    /** Nagranie zamiast mikrofonu: tylko na emulatorze, żeby sprawdzić ekrany. */
-    private val nagranie by lazy { intent.getStringExtra("nagranie")?.takeIf { Build.SUPPORTED_ABIS[0].startsWith("x86") }?.let { File(it) } }
+    /** Podstawione dane, żeby sprawdzić ekrany: tylko na emulatorze. */
+    private fun udaj(co: String) = intent.getStringExtra(co)?.takeIf { Build.SUPPORTED_ABIS[0].startsWith("x86") }
+    /** Nagranie zamiast mikrofonu. */
+    private val nagranie by lazy { udaj("nagranie")?.let { File(it) } }
     val udawane get() = nagranie != null
 
     override fun onCreate(b: Bundle?) {
@@ -63,6 +66,8 @@ class MainActivity : Activity() {
         okolica = Okolica(this, pamiec, gatunki)
         ustawienie = Ustawienie(this)
         sluch = Sluch(this, pamiec, gatunki, ustawienie, nagranie, intent.getBooleanExtra("przelot", false))
+        @Suppress("DEPRECATION") val moje = packageManager.getPackageInfo(packageName, 0).versionCode
+        wydanie = udaj("wersja")?.let { Wydanie(moje, it) } ?: Wydanie(moje)
         korzen = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         setContentView(korzen)
         if (maMikrofon) lista() else powitanie()
@@ -128,6 +133,8 @@ class MainActivity : Activity() {
     }
 
     fun sprawdzMikrofony() = startActivity(Intent(this, SprawdzenieActivity::class.java))
+    /** Pobranie i instalację użytkownik zatwierdza sam, w przeglądarce. */
+    fun otworzStrone() { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(STRONA))) }.onFailure { Toast.makeText(this, "Nie masz przeglądarki", Toast.LENGTH_SHORT).show() } }
 
     fun tekstowy(t: String, akapity: List<String>, vararg guziki: Pair<String, () -> Unit>) {
         val k = pion(naglowek(t, 36f)).apply { setPadding(dp(24), dp(48), dp(24), dp(32)) }
@@ -171,7 +178,7 @@ class MainActivity : Activity() {
         widoczna = true
         ustawienie.start()
         if (maMikrofon) {
-            sluch.start(okolica)
+            sluch.start(okolica); wydanie.sprawdz()
             // Po powrocie z ustawień, w których użytkownik dał zgodę.
             if (ekran !is EkranLista && ekran !is EkranCeluj && ekran !is EkranMoje && ekran !is EkranUstawienia && !czekaNaKamere) lista()
         }
@@ -267,6 +274,8 @@ class EkranUstawienia(private val a: MainActivity) : Ekran {
     }
     private var widac = false
     private val wynik = a.pion().apply { visibility = View.GONE; setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16)) }
+    private val wersja = a.tekst("", 17f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val pobierz = a.guzik("Pobierz nową wersję", CIEMNY, 17f) { a.otworzStrone() }
     override val widok: View
 
     init {
@@ -303,8 +312,17 @@ class EkranUstawienia(private val a: MainActivity) : Ekran {
         k.addView(a.guzik("Sprawdź mikrofony", JASNY, 17f) { a.sprawdzMikrofony() }, lp(-1, a.dp(56), a.dp(12)))
         k.addView(a.guzik("Skopiuj raport z ostatniego szukania", JASNY, 17f) { a.kopiuj("Raport", a.pamiec.raport.ifEmpty { "Jeszcze nic nie szukano. Słuch: ${a.sluch.opis}" } + "\nZNALEZIONE PTAKI" + spisPomylek(a.pamiec.znalezione())) }, lp(-1, a.dp(56), a.dp(10)))
         k.addView(a.tekst("Raport ma model telefonu, liczby z szukania i pomyłki przy znalezionych ptakach. Nie ma w nim nagrań ani Twojego położenia.", 15f, kolor = SZARY), lp(-1, -2, a.dp(8)))
-        k.addView(a.guzik("Zdjęcia i źródła", JASNY, 17f) { a.pokaz(EkranZrodla(a), a::ustawienia) }, lp(-1, a.dp(56), a.dp(22)))
+        k.addView(a.naglowek("O aplikacji", 26f), lp(-1, -2, a.dp(34)))
+        k.addView(wersja, lp(-1, -2, a.dp(8)))
+        k.addView(pobierz, lp(-1, a.dp(56), a.dp(12)))
+        k.addView(a.guzik("Zdjęcia i źródła", JASNY, 17f) { a.pokaz(EkranZrodla(a), a::ustawienia) }, lp(-1, a.dp(56), a.dp(12)))
         widok = ScrollView(a).apply { setBackgroundColor(Color.WHITE); addView(k) }
+        a.wydanie.sprawdz(naSile = true)
+    }
+
+    override fun odswiez() {
+        a.wydanie.opis.let { if (wersja.text != it) wersja.text = it }
+        (if (a.wydanie.jestNowsze) View.VISIBLE else View.GONE).let { if (pobierz.visibility != it) pobierz.visibility = it }
     }
 
     private fun powiedz(kolor: Int, t: String, o: String, guzik: Pair<String, () -> Unit>? = null) {

@@ -40,6 +40,9 @@ jobs:
           mv app/build/outputs/apk/release/app-release.apk ../apk/emulator.apk
           ./gradlew assembleRelease --console=plain
           mv app/build/outputs/apk/release/app-release.apk ../apk/skad-spiewa.apk
+          # Numer z gotowego pliku. Aplikacje w telefonach czytają go ze strony i sprawdzają, czy jest nowszy od ich własnego.
+          jq -er '.elements[0].versionCode' app/build/outputs/apk/release/output-metadata.json > ../apk/wersja.txt
+          cat ../apk/wersja.txt
           ls -l ../apk
       - uses: actions/upload-artifact@v4
         with:
@@ -53,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [lista, przelot, odleglosc, mikrofony, prawdziwy]
+        czesc: [lista, przelot, odleglosc, mikrofony, prawdziwy, wersja]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -97,7 +100,9 @@ jobs:
         with:
           name: apk
           path: apk
-      - run: mv ../apk/skad-spiewa.apk dist/apka/
+      - run: mv ../apk/skad-spiewa.apk ../apk/wersja.txt dist/apka/
+      - name: Strona opisuje tę wersję, którą daje do pobrania
+        run: grep "Nowe w wersji $(cat dist/apka/wersja.txt)<" dist/apka/index.html
       - if: github.ref_name == github.event.repository.default_branch
         uses: actions/upload-pages-artifact@v3
         with:
