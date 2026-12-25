@@ -43,6 +43,13 @@ class SilnikTest : ZeSpiewem() {
         assertEquals(listOf("Łozówka"), s.slyszane.map { it.g.nazwa })
     }
 
+    @Test fun niePokazujePtakowNieNaTePore() {
+        fun lista(szansa: Float, pewnosc: Float) = szukaj(2, null, 12, pewnosc = pewnosc, szansa = szansa).slyszane.size
+        assertEquals(0, lista(.02f, .99f)) // tu go teraz nie ma, więc nie pomaga nawet wyraźny głos
+        assertEquals(0, lista(.05f, .8f)); assertEquals(1, lista(.05f, .9f)) // rzadki
+        assertEquals(1, lista(.2f, .7f)) // zwykły
+    }
+
     @Test fun nazwyIDaty() {
         assertEquals("Żołna", gatunki.szukaj("zol", null).first().nazwa)
         assertTrue(gatunki.szukaj("x", null).isEmpty())

@@ -164,8 +164,9 @@ class Silnik(private val model: Model, private val gatunki: Gatunki) {
             if (g == null || w[g.id] < .1f) continue
             val p = gatunki.p(w, g.id)
             val s = slyszane.firstOrNull { it.g.id == g.id }
-            // Gatunek nietypowy dla miejsca i pory roku musi być naprawdę wyraźny.
-            if (m != null && m.getOrElse(g.id) { 0f } < .03f && p < .85 && s == null) continue
+            // Ptaka, którego tu o tej porze nie ma, nie pokazujemy wcale, bo to prawie zawsze pomyłka. Rzadki musi być naprawdę wyraźny.
+            val szansa = if (m == null) 1f else m.getOrElse(g.id) { 0f }
+            if (szansa < .03f || szansa < .1f && p < .85 && s == null) continue
             if (s != null) {
                 if (p >= .25) { s.ostatnio = t; s.pewnosc = maxOf(s.pewnosc, p) }
                 continue

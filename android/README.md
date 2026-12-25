@@ -16,6 +16,10 @@ Zasady dobrano na 120 symulowanych scenach z prawdziwymi śpiewami i rozpoznawan
 
 „Na ptaku” znaczy najwyżej 6,5° od niego (10°, gdy zmienia gałęzie).
 
+### Ptaki nie na tę porę
+
+Model BirdNET podaje też szansę spotkania gatunku w danym miejscu i tygodniu. Gdy jest mniejsza niż 3%, ptak nie trafia na listę, choćby głos brzmiał wyraźnie; przy 3–10% rozpoznanie musi być bardzo pewne (co najmniej 0,85). Prawdziwa rzadkość może się więc nie pokazać, ale nadal można ją wybrać po nazwie. Bez zgody na położenie liczy się środek Polski.
+
 ### Gdy ptak przeleci
 
 Gdy kółko już jest, a ptak zaśpiewa z innej strony, kółko od razu znika i strzałka pokazuje, dokąd obrócić telefon. Drugi taki śpiew kasuje wszystko, co było przedtem, bo inaczej nowe kółko stałoby na starej wysokości. Telefon na boku zauważa przelot w lewo i w prawo, a pionowo tylko w górę i w dół. Te same sceny, ptak przelatuje o 13–95° w bok:
